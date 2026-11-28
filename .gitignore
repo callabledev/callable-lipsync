@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+dist/
+build/
+*.egg-info/
+node_modules/
+.pytest_cache/
+_site/
+.wrangler/
+_preview.html

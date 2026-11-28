@@ -1,0 +1,69 @@
+# A pushed tag vX.Y.Z publishes that version to PyPI and npm.
+# Neither registry gets a stored token: each trusts this workflow file in this repository ("trusted publishing").
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag must match pyproject.toml and package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          py=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          js=$(node -p "require('./package.json').version")
+          echo "tag $tag, pyproject.toml $py, package.json $js"
+          [ "$tag" = "$py" ] && [ "$tag" = "$js" ]
+
+  test:
+    needs: version
+    uses: ./.github/workflows/test.yml
+
+  pypi:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Publish, unless this version is already on npm
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if npm view "callable-lipsync@$v" version > /dev/null 2>&1; then
+            echo "callable-lipsync@$v is already published"
+          else
+            npm install -g npm@latest
+            npm publish --access public
+          fi

@@ -1,0 +1,279 @@
+[![Email](https://img.shields.io/badge/Email-gray.svg?style=for-the-badge&logo=gmail)](mailto:support@callable.com.ai) [![Website](https://img.shields.io/badge/callable.com.ai-blue.svg?style=for-the-badge)](https://callable.com.ai) [![Demo](https://img.shields.io/badge/Live_demo-green.svg?style=for-the-badge)](https://research.callable.com.ai/lipsync/) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightgrey.svg?style=for-the-badge)](https://github.com/callabledev/callable-lipsync/blob/main/LICENSE)
+
+[![PyPI version](https://img.shields.io/pypi/v/callable-lipsync)](https://pypi.org/project/callable-lipsync/) [![npm version](https://img.shields.io/npm/v/callable-lipsync)](https://www.npmjs.com/package/callable-lipsync) [![Python version](https://img.shields.io/pypi/pyversions/callable-lipsync)](https://pypi.org/project/callable-lipsync/)
+
+<br/>
+<h1 align="center">callable-lipsync</h1>
+<br/>
+
+**callable-lipsync** - a tiny pre-trained streaming speech-to-face model by [Callable](https://callable.com.ai/). Speech (audio) goes in, face animation parameters come out (FLAME 2023 Open / ARKit). Needs 160ms lookahead for lips+face and 640ms for head movements. Try the [live demo](https://research.callable.com.ai/lipsync/).
+
+Comes in 2 sizes: `tiny` (16.8M; 36x realtime) and `nano` (2.4M; 95x realtime), on one CPU thread in Python. In a browser (WebAssembly) they run at 7x and 18x realtime.
+
+Trained on English, might work on other languages.
+
+<br/>
+
+<p align="center">
+  <img src="files/demo.gif" width="720" />
+</p>
+
+<details>
+<summary>Demo with sound</summary>
+
+[files/demo.mp4](files/demo.mp4)
+
+A recorded two-person conversation. The avatar voices one speaker and listens to the other. Both faces are drawn from the same frames of the `tiny` model: a FLAME 2023 Open head, and a 2D face driven by ARKit blendshape weights.
+
+</details>
+
+<br/>
+
+<h2 align="center">Fast start</h2>
+<br/>
+
+<details>
+<summary>Dependencies</summary>
+
+  Python:
+
+  - `python 3.9+`;
+  - `onnxruntime>=1.17` and `numpy` (installed with the package);
+  - no GPU, no PyTorch.
+
+  JavaScript:
+
+  - `onnxruntime-web>=1.17` (a peer dependency);
+  - any current browser, or Node 18+.
+
+  The model files ship inside both packages (about 21 MB for the two models and the ARKit converter's data together). Nothing is downloaded at run time.
+
+</details>
+
+**Using pip**:
+`pip install callable-lipsync`
+
+```python3
+from callable_lipsync import LipSync
+
+model = LipSync("tiny")              # or "nano"
+for chunk in audio_stream:           # float32, 16 kHz mono, any chunk size
+    frames = model(chunk)            # (n, 118): the frames this audio settled, 25 per second
+```
+
+A whole clip at once:
+
+```python3
+from callable_lipsync import animate
+
+frames = animate(wav, model="tiny")  # (len(wav) // 640, 118)
+```
+
+**Using npm**:
+`npm install callable-lipsync onnxruntime-web`
+
+```js
+import * as ort from 'onnxruntime-web';
+import { LipSync } from 'callable-lipsync';
+
+// in a browser: serve node_modules/callable-lipsync/models/ and point `base` at it; in Node, leave `base` out
+const model = await LipSync.load(ort, { model: 'tiny', base: '/models/tiny/' });
+const frames = await model.process(samples);   // Float32Array, 16 kHz mono -> [Float32Array(118), ...]
+```
+
+Python and JavaScript run the same engine: the same audio and seed give the same frames in both.
+
+<br/>
+
+<h2 align="center">Key Features</h2>
+<br/>
+
+- **Tiny**
+
+  Two sizes. `tiny` is 16.8M parameters and a 17.4 MB download. `nano` is 2.4M parameters and 2.5 MB.
+
+- **Fast**
+
+  One 40 ms frame takes about **1 ms** on a single CPU thread in Python and about **6 ms** in WebAssembly in a browser (`tiny`). `nano` takes 0.4 ms and 2 ms.
+
+- **The whole face, not only the lips**
+
+  `tiny` gives lips, jaw, cheeks and brows, blinks, gaze, head and neck rotation and a little upper-body sway. `nano` gives lips, jaw, face and head rotation.
+
+- **Streaming**
+
+  Feed it audio in chunks of any size as it arrives. It keeps its own state and costs the same per frame however long the stream runs.
+
+- **Works with any amount of audio ahead**
+
+  A text-to-speech engine usually has audio ready slightly before it is heard, and the model uses that to make the head move with the words. With a live microphone it has none, and it still works: tell it how much it gets (0 to 0.64 s), the same weights handle all of it.
+
+- **FLAME and ARKit output**
+
+  Frames are [FLAME 2023 Open](https://flame.is.tue.mpg.de/) parameters. For avatars rigged with ARKit blendshapes, a converter in both packages turns each frame into the 51 ARKit weights (see [Output](#output)).
+
+- **No Strings Attached**
+
+  Published under a permissive license (Apache 2.0). No telemetry, no keys, no registration, no server: the model runs where your code runs.
+
+<br/>
+
+<h2 align="center">Models</h2>
+<br/>
+
+| | tiny | nano |
+|---|:---:|:---:|
+| Lips and jaw | ✅ | ✅ |
+| Cheeks, brows, rest of the face | ✅ | ✅ |
+| Head rotation | ✅ | ✅ |
+| Blinks | ✅ | ❌ |
+| Gaze | ✅ | ❌ |
+| Neck separate from the chest | ✅ | ❌ |
+| Upper-body sway | ✅ | ❌ |
+| Works with no audio ahead (live microphone) | ✅ | ❌ |
+| Head motion planned on up to 0.64 s of audio ahead | ✅ | ❌ |
+| New head and eye motion on every run | ✅ | ❌ |
+| Streaming, any chunk size | ✅ | ✅ |
+| ARKit blendshape weights | ✅ | ✅ |
+| Python and JavaScript | ✅ | ✅ |
+| Parameters | 16.8M | 2.4M |
+| Size (ONNX, 8-bit weights) | 17.4 MB | 2.5 MB |
+| Audio ahead | 0 to 0.64 s, your choice | 0.16 s, fixed |
+| Python, one thread | 1.1 ms a frame | 0.4 ms a frame |
+| Browser (WebAssembly), one thread | 5.8 ms a frame | 2.2 ms a frame |
+
+Measured on an AMD Ryzen 7 9700X; a frame is 40 ms of audio. `tiny` at 0.64 s of audio ahead.
+
+How much audio `tiny` gets ahead of each frame decides how well the head follows the speech:
+
+| Audio ahead | Lips | Head, eyes, body |
+|---|---|---|
+| 0.64 s | full | turns and nods land on the speech (the reference) |
+| 0.32 s | full | nods about 75% of that, turns about 55% |
+| 0.16 s | full | nods about 40%; turns no longer follow the speech |
+| none | lip error about 30% higher | natural motion, not timed to the speech |
+
+```python3
+model = LipSync("tiny", ahead=0.16)   # 0.64, 0.48, 0.32, 0.16, 0.08 or 0
+```
+
+<br/>
+
+<h2 align="center">Output</h2>
+<br/>
+
+25 frames a second, 118 numbers each. Rotations are axis-angle, in radians.
+
+| Numbers | What |
+|---|---|
+| 0..99 | FLAME 2023 Open expression |
+| 100..102 | chest rotation |
+| 103..105 | jaw |
+| 106..108 | neck |
+| 109..114 | left and right eye |
+| 115..117 | travel of the upper body, metres |
+
+`nano` fills expression, jaw and neck and leaves the rest at zero. In Python, `callable_lipsync.LAYOUT` has these as slices.
+
+**ARKit blendshapes**
+
+If your avatar is rigged with ARKit blendshapes (as most game-engine and phone-tracked faces are), convert the frames to the 51 ARKit weights, 0 to 1 each: `jawOpen`, `mouthFunnel`, `mouthSmileLeft`, `eyeBlinkLeft`, `browInnerUp` and the rest. The converter is in both packages and gives the same weights in both.
+
+```python3
+from callable_lipsync import LipSync, Arkit
+
+model, arkit = LipSync("tiny"), Arkit("tiny")
+weights = arkit(model(chunk))          # (n, 51), in the order of arkit.names
+```
+
+```js
+import { LipSync, Arkit } from 'callable-lipsync';
+
+const arkit = await Arkit.load({ model: 'tiny', base: '/models/arkit/' });   // in Node, leave `base` out
+for (const frame of await model.process(samples)) {
+  const weights = arkit.convert(frame);     // Float32Array(51), in the order of arkit.names
+}
+```
+
+It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come straight from the jaw's and the eyes' rotation; the others are solved from the face's shape. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself. It is an approximation: ARKit's 51 shapes reproduce about three quarters of `tiny`'s face motion, so treat the weights as a starting point.
+
+<br/>
+
+<h2 align="center">Typical Use Cases</h2>
+<br/>
+
+- Faces for voice agents and voice bots, driven by the text-to-speech audio
+- Avatars in games, apps and video calls, driven by a live microphone
+- Lip sync for characters in the browser with no server and no GPU
+- Batch animation of recorded speech
+
+<br/>
+<h2 align="center">Roadmap</h2>
+<br/>
+
+**Done**
+
+- ✅ `tiny` and `nano` models, streaming, with a choice of lookahead
+- ✅ Python package (`pip install callable-lipsync`)
+- ✅ JavaScript package (`npm install callable-lipsync`), for browsers and Node
+- ✅ FLAME 2023 Open output
+- ✅ ARKit blendshape converter in both packages
+- ✅ Browser demo
+
+**Planned**
+
+- ⬜ Benchmarks
+- ⬜ Unreal Engine MetaHuman support
+- ⬜ VRM model support
+- ⬜ Unity support
+
+<br/>
+<h2 align="center">Links</h2>
+<br/>
+
+- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](examples/browser): both models on a recorded conversation, a 3D head and a 2D face
+- The ARKit converter [in JavaScript](js/arkit.js) and [in Python](src/callable_lipsync/arkit.py)
+- [Python example](examples/python/wav_to_frames.py) and [Node example](examples/node/wav_to_frames.mjs)
+- [The engine in JavaScript](js/engine.js) and [in Python](src/callable_lipsync/engine.py)
+- [Callable](https://callable.com.ai)
+
+<br/>
+<h2 align="center">Get In Touch</h2>
+<br/>
+
+Try the models, create an [issue](https://github.com/callabledev/callable-lipsync/issues/new), or [email](mailto:support@callable.com.ai) us. More about what we build at [callable.com.ai](https://callable.com.ai).
+
+**Limitations**
+
+- One speaker at a time. Feed it a mix of two voices and it will lip-sync both.
+- Measured mostly on English. It listens to sound, not text, so other languages work, but we have not measured how well.
+- No tongue and no teeth in the output.
+- Input is 16 kHz mono. Resample other audio first.
+
+**Model card**
+
+| | |
+|---|---|
+| Model | callable-lipsync tiny and nano, by Callable |
+| License | [Apache 2.0](LICENSE) (weights and code) |
+| Training data | Callable's proprietary dataset |
+
+**Citations**
+
+```
+@misc{callable-lipsync,
+  author = {Callable},
+  title = {callable-lipsync: a tiny streaming speech-to-face model},
+  year = {2026},
+  publisher = {GitHub},
+  journal = {GitHub repository},
+  howpublished = {\url{https://github.com/callabledev/callable-lipsync}},
+  email = {support@callable.com.ai}
+}
+```
+
+<br/>
+<h2 align="center">Third-party material</h2>
+<br/>
+
+The browser demo uses the [FLAME 2023 Open](https://flame.is.tue.mpg.de/) head model (CC BY 4.0), conversations from [DailyTalkContiguous](https://huggingface.co/datasets/kyutai/DailyTalkContiguous) (CC BY-SA 4.0, unmodified), [ONNX Runtime Web](https://onnxruntime.ai/) and [three.js](https://threejs.org/). The demo video uses the same head model and one of those conversations.

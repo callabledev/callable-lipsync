@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>callable-lipsync</title>
+<meta name="description" content="A tiny speech-to-face model that runs in your browser: two sizes, 17.4 MB and 2.5 MB, one CPU thread. Apache-2.0.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23363636'/%3E%3Cpath d='M9 18c4 5 10 5 14 0' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11.5' cy='12' r='1.8' fill='%23fff'/%3E%3Ccircle cx='20.5' cy='12' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section class="hero">
+  <div class="container">
+    <h1 class="title">callable-lipsync</h1>
+    <p class="subtitle">A tiny speech-to-face model that runs in your browser</p>
+    <p class="authors"><a href="https://callable.com.ai">Callable</a></p>
+    <p class="venue">tiny: 16.8M parameters, 17.4 MB &nbsp;·&nbsp; nano: 2.4M parameters, 2.5 MB &nbsp;·&nbsp; one CPU thread &nbsp;·&nbsp; Apache-2.0</p>
+    <p class="links">
+      <a class="button" href="#demo">Demo</a>
+      <a class="button" href="https://github.com/callabledev/callable-lipsync">GitHub</a>
+      <a class="button" href="https://pypi.org/project/callable-lipsync/">pip</a>
+      <a class="button" href="https://www.npmjs.com/package/callable-lipsync">npm</a>
+      <a class="button" href="https://github.com/callabledev/callable-lipsync/blob/main/LICENSE">License</a>
+    </p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="container wide">
+    <div class="stage">
+      <div id="loading" class="loading"><div><p id="load-text">Downloading the model…</p><div class="progress"><i id="bar"></i></div><p class="small" id="load-size">17.4 MB, once. It runs on your machine.</p></div></div>
+      <figure><div class="canvas"><canvas id="flame"></canvas></div><figcaption>FLAME 2023 Open, <span id="renderer">3D mesh</span>. Drag to turn it.</figcaption></figure>
+      <figure><div class="canvas"><canvas id="face2d"></canvas></div><figcaption>2D vector face driven by 51 ARKit blendshape weights, solved from the same frames.</figcaption></figure>
+    </div>
+    <div class="controls">
+      <button id="play" class="button" disabled>▶&nbsp; Play</button>
+      <label>Model <select id="model"><option value="tiny">tiny · 16.8M</option><option value="nano">nano · 2.4M</option></select></label>
+      <label>Conversation <select id="clip"><option value="audio/talk_997.mp3">Camera shop</option><option value="audio/talk_2148.mp3">Price negotiation</option><option value="audio/talk_1238.mp3">At the bar</option></select></label>
+      <label>Avatar speaks <select id="speaker"><option value="a">speaker A</option><option value="b">speaker B</option><option value="both">both</option></select></label>
+      <label>Audio ahead <select id="ahead"><option value="0.64">0.64 s</option><option value="0.48">0.48 s</option><option value="0.32">0.32 s</option><option value="0.16">0.16 s</option><option value="0.08">0.08 s</option><option value="0">none</option></select></label>
+      <label>Expressiveness <input id="guide" type="range" min="1" max="3" step="0.1" value="2"> <output id="guide-v">2.0</output></label>
+      <label class="file">or your own audio <input id="file" type="file" accept="audio/*"><span id="file-name"></span></label>
+    </div>
+    <p id="status" class="status">Loading…</p>
+    <table class="stats"><tbody>
+      <tr><th>Compute per frame</th><td id="s-ms">–</td><th>Share of one core</th><td id="s-cpu">–</td><th>× real time</th><td id="s-rt">–</td></tr>
+      <tr><th>Late frames</th><td id="s-late">–</td><th>Audio ahead</th><td id="s-ahead">–</td><th>Playback delayed by</th><td id="s-delay">–</td></tr>
+      <tr><th>Model</th><td id="s-size">–</td><th>Start-up</th><td id="s-load">–</td><th>Position</th><td id="s-time">–</td></tr>
+    </tbody></table>
+    <details><summary>ARKit weights</summary><div id="bars" class="bars"></div></details>
+    <p class="caption">This runs on your machine. The page downloads the model, feeds it the audio at the pace it plays, and draws the frames that come back. The avatar voices one speaker and stays quiet for the other. <span id="note">Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.</span></p>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>What is this</h2>
+    <div class="text">
+      <p>callable-lipsync is a small neural network that turns speech into face animation: lips and jaw, blinks, brows, gaze, head and neck rotation, and a little upper-body sway. It works on a stream, 40&nbsp;ms of audio at a time, and gives 25 frames a second.</p>
+      <p>It comes in two sizes. <b>tiny</b> does all of the above: <b>16.8M parameters</b>, a <b>17.4&nbsp;MB</b> download. <b>nano</b> is the lips, the face and the head's rotation only, with no blinks, eye or body motion: <b>2.4M parameters</b>, <b>2.5&nbsp;MB</b>. Pick either in the demo.</p>
+      <p>Both are small enough to run in a browser tab, several times faster than real time on <b>one CPU thread</b> in WebAssembly. There is no GPU and no server behind this page: open the network tab and you will see nothing going out while it plays.</p>
+      <p>We made it for voice agents, where a text-to-speech engine produces audio slightly before it is heard. It also works with a live microphone, with less head–speech coordination (see the table below).</p>
+      <p>The weights and the JavaScript engine are under the <a href="https://github.com/callabledev/callable-lipsync/blob/main/LICENSE">Apache-2.0</a> licence. Take them and put them in your own thing.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Size and speed</h2>
+    <table class="data"><tbody>
+      <tr><th></th><th>tiny</th><th>nano</th></tr>
+      <tr><th>Parameters</th><td>16.8M</td><td>2.4M</td></tr>
+      <tr><th>Download</th><td>17.4 MB, 17 files</td><td>2.5 MB, 9 files</td></tr>
+      <tr><th>Memory while running</th><td>about 320 MB</td><td>about 240 MB</td></tr>
+      <tr><th>Moves</th><td>lips, jaw, face, blinks, gaze, head, neck, upper body</td><td>lips, jaw, face, head</td></tr>
+      <tr><th>Audio ahead</th><td>0 to 0.64 s, your choice</td><td>0.16 s, fixed</td></tr>
+      <tr><th>Same audio twice</th><td>same lips, new head and eye motion</td><td>same motion</td></tr>
+    </tbody></table>
+    <p class="caption">Both: ONNX with weights stored in 8 bits, one CPU thread in WebAssembly (ONNX Runtime Web), 16 kHz mono speech in at any chunk size, 25 frames a second out, 118 numbers a frame.</p>
+    <table class="data">
+      <thead><tr><th>Model</th><th>Audio ahead</th><th>Compute per frame</th><th>Share of one core</th><th>× real time</th></tr></thead>
+      <tbody>
+        <tr><td>tiny</td><td>0.64 s</td><td>5.7 ms</td><td>14%</td><td>7.1</td></tr>
+        <tr><td>tiny</td><td>0.16 s</td><td>8.1 ms</td><td>20%</td><td>4.9</td></tr>
+        <tr><td>tiny</td><td>none</td><td>15.5 ms</td><td>39%</td><td>2.6</td></tr>
+        <tr><td>nano</td><td>0.16 s</td><td>2.2 ms</td><td>6%</td><td>18</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">One WebAssembly thread on an AMD Ryzen 7 9700X, one minute of speech; a frame is 40 ms. The numbers under the demo are measured on your machine. With no audio ahead tiny recomputes the lips every frame with silence in place of the future, which is why that row costs the most.</p>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>How much audio it needs ahead</h2>
+    <div class="text">
+      <p>The model can look a little into the future of the audio, when there is one. The lips want <b>0.16&nbsp;s</b>. The head wants <b>0.64&nbsp;s</b>; beyond that nothing improves. The same tiny weights handle every row of this table, you only tell the engine how much it has. nano always takes 0.16&nbsp;s: its lips get what they want, and its head turns follow the loudness and rhythm of the voice without planning ahead.</p>
+    </div>
+    <table class="data">
+      <thead><tr><th>Audio ahead</th><th>Lips</th><th>Head, eyes, body</th></tr></thead>
+      <tbody>
+        <tr><td>0.64 s</td><td>full</td><td>turns and nods land on the speech (the reference, 100%)</td></tr>
+        <tr><td>0.48 s</td><td>full</td><td>about 85% of that</td></tr>
+        <tr><td>0.32 s</td><td>full</td><td>nods about 75%, turns about 55%</td></tr>
+        <tr><td>0.16 s</td><td>full</td><td>nods about 40%; turns no longer follow the speech</td></tr>
+        <tr><td>0.08 s</td><td>lip error 8% higher</td><td>natural motion, not timed to the speech</td></tr>
+        <tr><td>none</td><td>lip error about 30% higher; lips close on 65% of p/b/m instead of 83%</td><td>natural motion, not timed to the speech</td></tr>
+      </tbody>
+    </table>
+    <p class="caption">Percentages: how closely head motion tracks what the speech calls for, relative to the 0.64 s setting, on speakers the model has not heard. With less audio the head does not freeze or shake. It keeps moving like someone talking, just less in step with the words.</p>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Using it</h2>
+    <div class="text">
+      <p>There is a JavaScript package and a Python package. They run the same engine on ONNX Runtime and give the same frames for the same audio and seed. The JavaScript one runs in a page, in a worker (that is what this page does) or in Node.</p>
+    </div>
+<pre><code>npm install callable-lipsync onnxruntime-web
+
+import * as ort from 'onnxruntime-web';
+import { LipSync } from 'callable-lipsync';
+
+const model = await LipSync.load(ort, { model: 'tiny', base: '/models/tiny/', ahead: 0.64 });
+const frames = await model.process(samples);   // Float32Array, 16 kHz mono
+// frames: [Float32Array(118), ...], 25 a second
+//   0..99    expression          100..102  chest rotation
+//   103..105 jaw                 106..108  neck
+//   109..114 left and right eye  115..117  travel, metres</code></pre>
+<pre><code>pip install callable-lipsync
+
+from callable_lipsync import LipSync
+
+model = LipSync("tiny", ahead=0.64)    # or "nano"
+for chunk in audio_stream:             # float32, 16 kHz mono, any chunk size
+    frames = model(chunk)              # (n, 118)</code></pre>
+    <div class="text">
+      <p>Frames are <a href="https://flame.is.tue.mpg.de/">FLAME 2023 Open</a> parameters, rotations as axis-angle. If your avatar is rigged with ARKit blendshapes, the converter in both packages (<code>Arkit</code>) turns a frame into the 51 ARKit weights; the 2D face above is drawn from nothing else. The weights reproduce about three quarters of the face's motion, so treat them as a starting point. Other settings: <code>expressiveness</code> (1 to 3, how strongly head and eyes react to the speech) and <code>seed</code> (same seed and audio give the same motion). nano ignores these: it fills expression, jaw and neck, and leaves the chest, eyes and travel at zero.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Limitations</h2>
+    <div class="text">
+      <ul>
+        <li>One speaker at a time. Feed it a mix of two voices and it will lip-sync both.</li>
+        <li>It was built and measured mostly on English. It listens to sound, not text, so other languages work, but we have not measured how well.</li>
+        <li>No tongue and no teeth in the output. The teeth and tongue in the 2D face are drawn by the page.</li>
+        <li>Below about 0.3 s of audio ahead, head motion stops following the words.</li>
+        <li>The 2D face is an approximation of the 3D one, not a copy.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Model card</h2>
+    <table class="data narrow"><tbody>
+      <tr><th>Model</th><td>callable-lipsync tiny and nano, by Callable</td></tr>
+      <tr><th>Licence</th><td><a href="https://github.com/callabledev/callable-lipsync/blob/main/LICENSE">Apache-2.0</a> (weights and code), with a <a href="https://github.com/callabledev/callable-lipsync/blob/main/NOTICE">notice file</a></td></tr>
+      <tr><th>Training data</th><td>Callable's proprietary dataset</td></tr>
+    </tbody></table>
+    <p class="caption">This page also uses the <a href="https://flame.is.tue.mpg.de/">FLAME 2023 Open</a> head model (CC BY 4.0), conversations from <a href="https://huggingface.co/datasets/kyutai/DailyTalkContiguous">DailyTalkContiguous</a> (CC BY-SA 4.0, unmodified), <a href="https://onnxruntime.ai/">ONNX Runtime Web</a> and <a href="https://threejs.org/">three.js</a>.</p>
+  </div>
+</section>
+
+<footer><div class="container"><p>Page layout borrowed from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.</p></div></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "callable-lipsync"
+version = "0.1.0"
+authors = [
+  {name = "Callable", email = "support@callable.com.ai"},
+]
+description = "A tiny speech-to-face model: streaming lip sync, blinks, gaze and head motion on one CPU thread"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.9"
+keywords = ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "onnx"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy",
+  "onnxruntime>=1.17",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://callable.com.ai"
+Repository = "https://github.com/callabledev/callable-lipsync"
+Issues = "https://github.com/callabledev/callable-lipsync/issues"
+
+[project.scripts]
+callable-lipsync = "callable_lipsync.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/callable_lipsync"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"models" = "callable_lipsync/data"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "models", "tests", "README.md", "LICENSE", "NOTICE"]

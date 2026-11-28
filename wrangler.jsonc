@@ -1,0 +1,18 @@
+// The project page on Cloudflare: a Worker with static assets only, mounted at research.callable.com.ai/lipsync.
+// Another project gets its own Worker with its own path (/something-else) in its own repository; nothing here changes.
+//
+//   python scripts/build_site.py && npx wrangler deploy
+//
+// Needs once, in the Cloudflare dashboard: the zone callable.com.ai, and a proxied DNS record for `research`
+// (with no origin behind it: AAAA research -> 100::).
+{
+  "name": "research-lipsync",
+  "compatibility_date": "2026-11-01",
+  "routes": [{ "pattern": "research.callable.com.ai/lipsync*", "zone_name": "callable.com.ai" }],
+  "assets": {
+    "directory": "./_site",
+    "base_path": "/lipsync",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
