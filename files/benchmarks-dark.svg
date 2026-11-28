@@ -1,311 +1,311 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1138" height="576" viewBox="0 0 1138 576" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="576" viewBox="0 0 1170 576" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
 <rect width="100%" height="100%" fill="#0d1117"/>
-<rect x="0" y="0" width="1138" height="52" fill="#151b23"/>
+<rect x="0" y="0" width="1170" height="52" fill="#151b23"/>
 <text text-anchor="start" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="8" y="30.0">Model</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="223.0" y="30.0">Size</tspan></text>
-<text text-anchor="start" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="258" y="30.0">Audio ahead</tspan></text>
-<text text-anchor="start" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="342" y="30.0">Runs on</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="446.0" y="30.0">Head</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="514.0" y="22.5">Multiface</tspan><tspan x="514.0" y="37.5">score</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="610.0" y="15.0">Lip error,</tspan><tspan x="610.0" y="30.0">Callable</tspan><tspan x="610.0" y="45.0">held-out (mm)</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="706.0" y="15.0">Lip error,</tspan><tspan x="706.0" y="30.0">VOCASET</tspan><tspan x="706.0" y="45.0">(×10⁻⁵ m²)</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="802.0" y="15.0">Timing on</tspan><tspan x="802.0" y="30.0">Multiface</tspan><tspan x="802.0" y="45.0">(ms)</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="898.0" y="15.0">Lips close on</tspan><tspan x="898.0" y="30.0">p/b/m (real</tspan><tspan x="898.0" y="45.0">92%)</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="994.0" y="22.5">SyncNet</tspan><tspan x="994.0" y="37.5">confidence</tspan></text>
-<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="1090.0" y="22.5">Lip-reading</tspan><tspan x="1090.0" y="37.5">error</tspan></text>
-<line x1="0" y1="52" x2="1138" y2="52" stroke="#3d444d" stroke-width="1.5"/>
-<line x1="0" y1="82" x2="1138" y2="82" stroke="#3d444d"/>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="217.0" y="30.0">Size</tspan></text>
+<text text-anchor="start" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="252" y="30.0">Audio ahead</tspan></text>
+<text text-anchor="start" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="402" y="30.0">Runs on</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="506.0" y="30.0">Head</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="572.0" y="22.5">Multiface</tspan><tspan x="572.0" y="37.5">score</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="664.0" y="15.0">Lip error,</tspan><tspan x="664.0" y="30.0">Callable</tspan><tspan x="664.0" y="45.0">held-out</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="756.0" y="15.0">Lip error,</tspan><tspan x="756.0" y="30.0">VOCASET</tspan><tspan x="756.0" y="45.0">(×10⁻⁵ m²)</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="848.0" y="15.0">Timing on</tspan><tspan x="848.0" y="30.0">Multiface</tspan><tspan x="848.0" y="45.0">(ms)</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="940.0" y="15.0">Lips close</tspan><tspan x="940.0" y="30.0">on p/b/m</tspan><tspan x="940.0" y="45.0">(real 92%)</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="1032.0" y="22.5">SyncNet</tspan><tspan x="1032.0" y="37.5">confidence</tspan></text>
+<text text-anchor="middle" font-size="11.5" font-weight="600" fill="#e6edf3"><tspan x="1124.0" y="22.5">Lip-reading</tspan><tspan x="1124.0" y="37.5">error</tspan></text>
+<line x1="0" y1="52" x2="1170" y2="52" stroke="#3d444d" stroke-width="1.5"/>
+<line x1="0" y1="82" x2="1170" y2="82" stroke="#3d444d"/>
 <text x="8" y="71.5" text-anchor="start" font-size="13" fill="#9198a1" font-style="italic">Real speech</text>
-<text x="223.0" y="71.5" text-anchor="middle" font-size="12" fill="#9198a1"></text>
-<text x="258" y="71.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
-<text x="342" y="71.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
-<text x="446.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<text x="514.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.00</text>
-<text x="610.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.0</text>
-<text x="706.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.0</text>
-<text x="802.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0</text>
-<text x="898.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">92%</text>
-<text x="994.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
-<text x="1090.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
-<line x1="0" y1="112" x2="1138" y2="112" stroke="#3d444d"/>
+<text x="217.0" y="71.5" text-anchor="middle" font-size="12" fill="#9198a1"></text>
+<text x="252" y="71.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
+<text x="402" y="71.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
+<text x="506.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<text x="572.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.00</text>
+<text x="664.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.0</text>
+<text x="756.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.0</text>
+<text x="848.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0</text>
+<text x="940.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">92%</text>
+<text x="1032.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
+<text x="1124.0" y="71.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
+<line x1="0" y1="112" x2="1170" y2="112" stroke="#3d444d"/>
 <text x="8" y="101.5" text-anchor="start" font-size="13" fill="#e6edf3" font-weight="700">callable-lipsync tiny</text>
-<text x="223.0" y="101.5" text-anchor="middle" font-size="12" fill="#9198a1">16.8M</text>
-<text x="258" y="101.5" text-anchor="start" font-size="12" fill="#9198a1">0.64 s *</text>
-<text x="342" y="101.5" text-anchor="start" font-size="12" fill="#9198a1">1 CPU thread</text>
-<text x="446.0" y="101.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
-<rect x="468" y="84" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="514.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.69</text>
-<rect x="564" y="84" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="610.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">7.5</text>
-<text x="706.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">6.1</text>
-<rect x="756" y="84" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="802.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
-<text x="898.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">75%</text>
-<rect x="948" y="84" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="994.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.06</text>
-<rect x="1044" y="84" width="92" height="26" rx="4" fill="#193251"/>
-<text x="1090.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">70%</text>
-<line x1="0" y1="142" x2="1138" y2="142" stroke="#3d444d"/>
+<text x="217.0" y="101.5" text-anchor="middle" font-size="12" fill="#9198a1">16.8M</text>
+<text x="252" y="101.5" text-anchor="start" font-size="12" fill="#9198a1">0.16 s lips / 0.64 s head</text>
+<text x="402" y="101.5" text-anchor="start" font-size="12" fill="#9198a1">1 CPU thread</text>
+<text x="506.0" y="101.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
+<rect x="528" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="572.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.69</text>
+<rect x="620" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="664.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">7.5</text>
+<text x="756.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">6.1</text>
+<rect x="804" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="848.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
+<text x="940.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">75%</text>
+<rect x="988" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1032.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.06</text>
+<rect x="1080" y="84" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1124.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">70%</text>
+<line x1="0" y1="142" x2="1170" y2="142" stroke="#3d444d"/>
 <text x="8" y="131.5" text-anchor="start" font-size="13" fill="#e6edf3" font-weight="700">callable-lipsync nano</text>
-<text x="223.0" y="131.5" text-anchor="middle" font-size="12" fill="#9198a1">2.4M</text>
-<text x="258" y="131.5" text-anchor="start" font-size="12" fill="#9198a1">0.16 s</text>
-<text x="342" y="131.5" text-anchor="start" font-size="12" fill="#9198a1">1 CPU thread</text>
-<text x="446.0" y="131.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
-<rect x="468" y="114" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="514.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.76</text>
-<rect x="564" y="114" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="610.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">8.0</text>
-<rect x="660" y="114" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="706.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">6.5</text>
-<rect x="756" y="114" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="802.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
-<rect x="852" y="114" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="898.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">45%</text>
-<rect x="948" y="114" width="92" height="26" rx="4" fill="#193251"/>
-<text x="994.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.89</text>
-<text x="1090.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">72%</text>
-<line x1="0" y1="172" x2="1138" y2="172" stroke="#3d444d"/>
+<text x="217.0" y="131.5" text-anchor="middle" font-size="12" fill="#9198a1">2.4M</text>
+<text x="252" y="131.5" text-anchor="start" font-size="12" fill="#9198a1">0.16 s</text>
+<text x="402" y="131.5" text-anchor="start" font-size="12" fill="#9198a1">1 CPU thread</text>
+<text x="506.0" y="131.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
+<rect x="528" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="572.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.76</text>
+<rect x="620" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="664.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">8.0</text>
+<rect x="712" y="114" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="756.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">6.5</text>
+<rect x="804" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="848.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
+<rect x="896" y="114" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="940.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">45%</text>
+<rect x="988" y="114" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1032.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.89</text>
+<text x="1124.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">72%</text>
+<line x1="0" y1="172" x2="1170" y2="172" stroke="#3d444d"/>
 <text x="8" y="161.5" text-anchor="start" font-size="13" fill="#e6edf3">UniTalker-B</text>
-<text x="223.0" y="161.5" text-anchor="middle" font-size="12" fill="#9198a1">96M</text>
-<text x="258" y="161.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="161.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="161.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="144" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="514.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.81</text>
-<rect x="564" y="144" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="610.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.5</text>
-<rect x="660" y="144" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="706.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">1.4</text>
-<text x="802.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">−28</text>
-<rect x="852" y="144" width="92" height="26" rx="4" fill="#193251"/>
-<text x="898.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">81%</text>
-<rect x="948" y="144" width="92" height="26" rx="4" fill="#193251"/>
-<text x="994.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.76</text>
-<rect x="1044" y="144" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="1090.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">67%</text>
-<line x1="0" y1="202" x2="1138" y2="202" stroke="#3d444d"/>
+<text x="217.0" y="161.5" text-anchor="middle" font-size="12" fill="#9198a1">96M</text>
+<text x="252" y="161.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="161.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="161.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="144" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="572.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.81</text>
+<rect x="620" y="144" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="664.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.5</text>
+<rect x="712" y="144" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="756.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">1.4</text>
+<text x="848.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">−28</text>
+<rect x="896" y="144" width="88" height="26" rx="4" fill="#193251"/>
+<text x="940.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">81%</text>
+<rect x="988" y="144" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1032.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.76</text>
+<rect x="1080" y="144" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1124.0" y="161.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">67%</text>
+<line x1="0" y1="202" x2="1170" y2="202" stroke="#3d444d"/>
 <text x="8" y="191.5" text-anchor="start" font-size="13" fill="#e6edf3">ARTalk</text>
-<text x="223.0" y="191.5" text-anchor="middle" font-size="12" fill="#9198a1">490M</text>
-<text x="258" y="191.5" text-anchor="start" font-size="12" fill="#9198a1">4 s windows</text>
-<text x="342" y="191.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="191.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
-<rect x="468" y="174" width="92" height="26" rx="4" fill="#193251"/>
-<text x="514.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">0.87</text>
-<rect x="564" y="174" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="610.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">8.1</text>
-<rect x="660" y="174" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="706.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">7.6</text>
-<rect x="756" y="174" width="92" height="26" rx="4" fill="#193251"/>
-<text x="802.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">+12</text>
-<rect x="852" y="174" width="92" height="26" rx="4" fill="#193251"/>
-<text x="898.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">89%</text>
-<text x="994.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.44</text>
-<rect x="1044" y="174" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="1090.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">69%</text>
-<line x1="0" y1="232" x2="1138" y2="232" stroke="#3d444d"/>
+<text x="217.0" y="191.5" text-anchor="middle" font-size="12" fill="#9198a1">490M</text>
+<text x="252" y="191.5" text-anchor="start" font-size="12" fill="#9198a1">4 s windows</text>
+<text x="402" y="191.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="191.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
+<rect x="528" y="174" width="88" height="26" rx="4" fill="#193251"/>
+<text x="572.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">0.87</text>
+<rect x="620" y="174" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="664.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">8.1</text>
+<rect x="712" y="174" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="756.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">7.6</text>
+<rect x="804" y="174" width="88" height="26" rx="4" fill="#193251"/>
+<text x="848.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">+12</text>
+<rect x="896" y="174" width="88" height="26" rx="4" fill="#193251"/>
+<text x="940.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">89%</text>
+<text x="1032.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.44</text>
+<rect x="1080" y="174" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1124.0" y="191.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">69%</text>
+<line x1="0" y1="232" x2="1170" y2="232" stroke="#3d444d"/>
 <text x="8" y="221.5" text-anchor="start" font-size="13" fill="#e6edf3">NVIDIA Audio2Face-3D v3.0 †</text>
-<text x="223.0" y="221.5" text-anchor="middle" font-size="12" fill="#9198a1">181M</text>
-<text x="258" y="221.5" text-anchor="start" font-size="12" fill="#9198a1">0.75 s</text>
-<text x="342" y="221.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="221.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="204" width="92" height="26" rx="4" fill="#193251"/>
-<text x="514.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
-<rect x="564" y="204" width="92" height="26" rx="4" fill="#683539"/>
-<text x="610.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">13.3</text>
-<rect x="660" y="204" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="706.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">12.1</text>
-<rect x="756" y="204" width="92" height="26" rx="4" fill="#193251"/>
-<text x="802.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">−24</text>
-<rect x="852" y="204" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="898.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">96%</text>
-<rect x="948" y="204" width="92" height="26" rx="4" fill="#683539"/>
-<text x="994.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.13</text>
-<rect x="1044" y="204" width="92" height="26" rx="4" fill="#683539"/>
-<text x="1090.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">80%</text>
-<line x1="0" y1="262" x2="1138" y2="262" stroke="#3d444d"/>
+<text x="217.0" y="221.5" text-anchor="middle" font-size="12" fill="#9198a1">181M</text>
+<text x="252" y="221.5" text-anchor="start" font-size="12" fill="#9198a1">0.75 s</text>
+<text x="402" y="221.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="221.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="204" width="88" height="26" rx="4" fill="#193251"/>
+<text x="572.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
+<rect x="620" y="204" width="88" height="26" rx="4" fill="#683539"/>
+<text x="664.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">13.3</text>
+<rect x="712" y="204" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="756.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">12.1</text>
+<rect x="804" y="204" width="88" height="26" rx="4" fill="#193251"/>
+<text x="848.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">−24</text>
+<rect x="896" y="204" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="940.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">96%</text>
+<rect x="988" y="204" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1032.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.13</text>
+<rect x="1080" y="204" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1124.0" y="221.5" text-anchor="middle" font-size="13" fill="#e6edf3">80%</text>
+<line x1="0" y1="262" x2="1170" y2="262" stroke="#3d444d"/>
 <text x="8" y="251.5" text-anchor="start" font-size="13" fill="#e6edf3">EmoTalk</text>
-<text x="223.0" y="251.5" text-anchor="middle" font-size="12" fill="#9198a1">641M</text>
-<text x="258" y="251.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="251.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="251.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="234" width="92" height="26" rx="4" fill="#193251"/>
-<text x="514.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
-<rect x="564" y="234" width="92" height="26" rx="4" fill="#193251"/>
-<text x="610.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">8.2</text>
-<rect x="660" y="234" width="92" height="26" rx="4" fill="#193251"/>
-<text x="706.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.1</text>
-<rect x="756" y="234" width="92" height="26" rx="4" fill="#193251"/>
-<text x="802.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">−16</text>
-<rect x="852" y="234" width="92" height="26" rx="4" fill="#683539"/>
-<text x="898.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">0%</text>
-<rect x="948" y="234" width="92" height="26" rx="4" fill="#683539"/>
-<text x="994.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.56</text>
-<rect x="1044" y="234" width="92" height="26" rx="4" fill="#683539"/>
-<text x="1090.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">85%</text>
-<line x1="0" y1="292" x2="1138" y2="292" stroke="#3d444d"/>
+<text x="217.0" y="251.5" text-anchor="middle" font-size="12" fill="#9198a1">641M</text>
+<text x="252" y="251.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="251.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="251.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="234" width="88" height="26" rx="4" fill="#193251"/>
+<text x="572.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
+<rect x="620" y="234" width="88" height="26" rx="4" fill="#193251"/>
+<text x="664.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">8.2</text>
+<rect x="712" y="234" width="88" height="26" rx="4" fill="#193251"/>
+<text x="756.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.1</text>
+<rect x="804" y="234" width="88" height="26" rx="4" fill="#193251"/>
+<text x="848.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">−16</text>
+<rect x="896" y="234" width="88" height="26" rx="4" fill="#683539"/>
+<text x="940.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">0%</text>
+<rect x="988" y="234" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1032.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.56</text>
+<rect x="1080" y="234" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1124.0" y="251.5" text-anchor="middle" font-size="13" fill="#e6edf3">85%</text>
+<line x1="0" y1="292" x2="1170" y2="292" stroke="#3d444d"/>
 <text x="8" y="281.5" text-anchor="start" font-size="13" fill="#e6edf3">NVIDIA Audio2Face-3D v2.3 †</text>
-<text x="223.0" y="281.5" text-anchor="middle" font-size="12" fill="#9198a1">18M</text>
-<text x="258" y="281.5" text-anchor="start" font-size="12" fill="#9198a1">0.26 s</text>
-<text x="342" y="281.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="281.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<text x="514.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
-<rect x="564" y="264" width="92" height="26" rx="4" fill="#193251"/>
-<text x="610.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">8.9</text>
-<text x="706.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.3</text>
-<rect x="756" y="264" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="802.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
-<rect x="852" y="264" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="898.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">98%</text>
-<text x="994.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.53</text>
-<rect x="1044" y="264" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="1090.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">78%</text>
-<line x1="0" y1="322" x2="1138" y2="322" stroke="#3d444d"/>
+<text x="217.0" y="281.5" text-anchor="middle" font-size="12" fill="#9198a1">18M</text>
+<text x="252" y="281.5" text-anchor="start" font-size="12" fill="#9198a1">0.26 s</text>
+<text x="402" y="281.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="281.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<text x="572.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.00</text>
+<rect x="620" y="264" width="88" height="26" rx="4" fill="#193251"/>
+<text x="664.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">8.9</text>
+<text x="756.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.3</text>
+<rect x="804" y="264" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="848.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
+<rect x="896" y="264" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="940.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">98%</text>
+<text x="1032.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.53</text>
+<rect x="1080" y="264" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1124.0" y="281.5" text-anchor="middle" font-size="13" fill="#e6edf3">78%</text>
+<line x1="0" y1="322" x2="1170" y2="322" stroke="#3d444d"/>
 <text x="8" y="311.5" text-anchor="start" font-size="13" fill="#e6edf3">SelfTalk</text>
-<text x="223.0" y="311.5" text-anchor="middle" font-size="12" fill="#9198a1">769M</text>
-<text x="258" y="311.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="311.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="311.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<text x="514.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.11</text>
-<rect x="564" y="294" width="92" height="26" rx="4" fill="#193251"/>
-<text x="610.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.0</text>
-<rect x="660" y="294" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="706.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">2.6</text>
-<rect x="756" y="294" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="802.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
-<rect x="852" y="294" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="898.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">90%</text>
-<rect x="948" y="294" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="994.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.10</text>
-<rect x="1044" y="294" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="1090.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">52%</text>
-<line x1="0" y1="352" x2="1138" y2="352" stroke="#3d444d"/>
+<text x="217.0" y="311.5" text-anchor="middle" font-size="12" fill="#9198a1">769M</text>
+<text x="252" y="311.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="311.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="311.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<text x="572.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.11</text>
+<rect x="620" y="294" width="88" height="26" rx="4" fill="#193251"/>
+<text x="664.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.0</text>
+<rect x="712" y="294" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="756.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">2.6</text>
+<rect x="804" y="294" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="848.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
+<rect x="896" y="294" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="940.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">90%</text>
+<rect x="988" y="294" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1032.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.10</text>
+<rect x="1080" y="294" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1124.0" y="311.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">52%</text>
+<line x1="0" y1="352" x2="1170" y2="352" stroke="#3d444d"/>
 <text x="8" y="341.5" text-anchor="start" font-size="13" fill="#e6edf3">CodeTalker</text>
-<text x="223.0" y="341.5" text-anchor="middle" font-size="12" fill="#9198a1">319M</text>
-<text x="258" y="341.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="341.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="341.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="324" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="514.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.17</text>
-<text x="610.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.3</text>
-<rect x="660" y="324" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="706.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">3.2</text>
-<rect x="756" y="324" width="92" height="26" rx="4" fill="#683539"/>
-<text x="802.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">−84</text>
-<text x="898.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">68%</text>
-<rect x="948" y="324" width="92" height="26" rx="4" fill="#234c7e"/>
-<text x="994.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.08</text>
-<rect x="1044" y="324" width="92" height="26" rx="4" fill="#193251"/>
-<text x="1090.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">69%</text>
-<line x1="0" y1="382" x2="1138" y2="382" stroke="#3d444d"/>
+<text x="217.0" y="341.5" text-anchor="middle" font-size="12" fill="#9198a1">319M</text>
+<text x="252" y="341.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="341.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="341.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="324" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="572.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.17</text>
+<text x="664.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.3</text>
+<rect x="712" y="324" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="756.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">3.2</text>
+<rect x="804" y="324" width="88" height="26" rx="4" fill="#683539"/>
+<text x="848.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">−84</text>
+<text x="940.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">68%</text>
+<rect x="988" y="324" width="88" height="26" rx="4" fill="#234c7e"/>
+<text x="1032.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.08</text>
+<rect x="1080" y="324" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1124.0" y="341.5" text-anchor="middle" font-size="13" fill="#e6edf3">69%</text>
+<line x1="0" y1="382" x2="1170" y2="382" stroke="#3d444d"/>
 <text x="8" y="371.5" text-anchor="start" font-size="13" fill="#e6edf3">LAM-A2E</text>
-<text x="223.0" y="371.5" text-anchor="middle" font-size="12" fill="#9198a1">102M</text>
-<text x="258" y="371.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="371.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="371.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="354" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="514.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.30</text>
-<text x="610.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.2</text>
-<rect x="660" y="354" width="92" height="26" rx="4" fill="#193251"/>
-<text x="706.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.9</text>
-<rect x="756" y="354" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="802.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
-<rect x="852" y="354" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="898.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">18%</text>
-<rect x="948" y="354" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="994.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.77</text>
-<rect x="1044" y="354" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="1090.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">78%</text>
-<line x1="0" y1="412" x2="1138" y2="412" stroke="#3d444d"/>
+<text x="217.0" y="371.5" text-anchor="middle" font-size="12" fill="#9198a1">102M</text>
+<text x="252" y="371.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="371.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="371.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="354" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="572.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.30</text>
+<text x="664.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">9.2</text>
+<rect x="712" y="354" width="88" height="26" rx="4" fill="#193251"/>
+<text x="756.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.9</text>
+<rect x="804" y="354" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="848.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
+<rect x="896" y="354" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="940.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">18%</text>
+<rect x="988" y="354" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1032.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.77</text>
+<rect x="1080" y="354" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1124.0" y="371.5" text-anchor="middle" font-size="13" fill="#e6edf3">78%</text>
+<line x1="0" y1="412" x2="1170" y2="412" stroke="#3d444d"/>
 <text x="8" y="401.5" text-anchor="start" font-size="13" fill="#e6edf3">SAiD</text>
-<text x="223.0" y="401.5" text-anchor="middle" font-size="12" fill="#9198a1">101M</text>
-<text x="258" y="401.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="401.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="401.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="384" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="514.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.30</text>
-<rect x="564" y="384" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="610.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">10.0</text>
-<rect x="660" y="384" width="92" height="26" rx="4" fill="#193251"/>
-<text x="706.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.9</text>
-<rect x="756" y="384" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="802.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
-<rect x="852" y="384" width="92" height="26" rx="4" fill="#193251"/>
-<text x="898.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">83%</text>
-<rect x="948" y="384" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="994.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.36</text>
-<rect x="1044" y="384" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="1090.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">79%</text>
-<line x1="0" y1="442" x2="1138" y2="442" stroke="#3d444d"/>
+<text x="217.0" y="401.5" text-anchor="middle" font-size="12" fill="#9198a1">101M</text>
+<text x="252" y="401.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="401.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="401.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="384" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="572.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.30</text>
+<rect x="620" y="384" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="664.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">10.0</text>
+<rect x="712" y="384" width="88" height="26" rx="4" fill="#193251"/>
+<text x="756.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.9</text>
+<rect x="804" y="384" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="848.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">−80</text>
+<rect x="896" y="384" width="88" height="26" rx="4" fill="#193251"/>
+<text x="940.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">83%</text>
+<rect x="988" y="384" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1032.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">3.36</text>
+<rect x="1080" y="384" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1124.0" y="401.5" text-anchor="middle" font-size="13" fill="#e6edf3">79%</text>
+<line x1="0" y1="442" x2="1170" y2="442" stroke="#3d444d"/>
 <text x="8" y="431.5" text-anchor="start" font-size="13" fill="#e6edf3">DiffPoseTalk</text>
-<text x="223.0" y="431.5" text-anchor="middle" font-size="12" fill="#9198a1">129M</text>
-<text x="258" y="431.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="431.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="431.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
-<rect x="468" y="414" width="92" height="26" rx="4" fill="#683539"/>
-<text x="514.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.57</text>
-<rect x="564" y="414" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="610.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.0</text>
-<rect x="660" y="414" width="92" height="26" rx="4" fill="#683539"/>
-<text x="706.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">17.2</text>
-<rect x="756" y="414" width="92" height="26" rx="4" fill="#683539"/>
-<text x="802.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">−96</text>
-<rect x="852" y="414" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="898.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">38%</text>
-<rect x="948" y="414" width="92" height="26" rx="4" fill="#193251"/>
-<text x="994.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.68</text>
-<rect x="1044" y="414" width="92" height="26" rx="4" fill="#193251"/>
-<text x="1090.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">71%</text>
-<line x1="0" y1="472" x2="1138" y2="472" stroke="#3d444d"/>
+<text x="217.0" y="431.5" text-anchor="middle" font-size="12" fill="#9198a1">129M</text>
+<text x="252" y="431.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="431.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="431.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
+<rect x="528" y="414" width="88" height="26" rx="4" fill="#683539"/>
+<text x="572.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.57</text>
+<rect x="620" y="414" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="664.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.0</text>
+<rect x="712" y="414" width="88" height="26" rx="4" fill="#683539"/>
+<text x="756.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">17.2</text>
+<rect x="804" y="414" width="88" height="26" rx="4" fill="#683539"/>
+<text x="848.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">−96</text>
+<rect x="896" y="414" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="940.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">38%</text>
+<rect x="988" y="414" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1032.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.68</text>
+<rect x="1080" y="414" width="88" height="26" rx="4" fill="#193251"/>
+<text x="1124.0" y="431.5" text-anchor="middle" font-size="13" fill="#e6edf3">71%</text>
+<line x1="0" y1="472" x2="1170" y2="472" stroke="#3d444d"/>
 <text x="8" y="461.5" text-anchor="start" font-size="13" fill="#e6edf3">wawa-lipsync</text>
-<text x="223.0" y="461.5" text-anchor="middle" font-size="12" fill="#9198a1">rules</text>
-<text x="258" y="461.5" text-anchor="start" font-size="12" fill="#9198a1">none</text>
-<text x="342" y="461.5" text-anchor="start" font-size="12" fill="#9198a1">browser</text>
-<text x="446.0" y="461.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<rect x="468" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="514.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.98</text>
-<rect x="564" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="610.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.2</text>
-<rect x="660" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="706.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">12.9</text>
-<rect x="756" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="802.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">+240</text>
-<rect x="852" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="898.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">14%</text>
-<rect x="948" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="994.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.32</text>
-<rect x="1044" y="444" width="92" height="26" rx="4" fill="#683539"/>
-<text x="1090.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">79%</text>
-<line x1="0" y1="502" x2="1138" y2="502" stroke="#3d444d"/>
+<text x="217.0" y="461.5" text-anchor="middle" font-size="12" fill="#9198a1">rules</text>
+<text x="252" y="461.5" text-anchor="start" font-size="12" fill="#9198a1">none</text>
+<text x="402" y="461.5" text-anchor="start" font-size="12" fill="#9198a1">browser</text>
+<text x="506.0" y="461.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<rect x="528" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="572.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.98</text>
+<rect x="620" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="664.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.2</text>
+<rect x="712" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="756.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">12.9</text>
+<rect x="804" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="848.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">+240</text>
+<rect x="896" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="940.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">14%</text>
+<rect x="988" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1032.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">1.32</text>
+<rect x="1080" y="444" width="88" height="26" rx="4" fill="#683539"/>
+<text x="1124.0" y="461.5" text-anchor="middle" font-size="13" fill="#e6edf3">79%</text>
+<line x1="0" y1="502" x2="1170" y2="502" stroke="#3d444d"/>
 <text x="8" y="491.5" text-anchor="start" font-size="13" fill="#e6edf3">DualTalk</text>
-<text x="223.0" y="491.5" text-anchor="middle" font-size="12" fill="#9198a1">647M</text>
-<text x="258" y="491.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
-<text x="342" y="491.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
-<text x="446.0" y="491.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
-<rect x="468" y="474" width="92" height="26" rx="4" fill="#683539"/>
-<text x="514.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.07</text>
-<rect x="564" y="474" width="92" height="26" rx="4" fill="#683539"/>
-<text x="610.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.9</text>
-<rect x="660" y="474" width="92" height="26" rx="4" fill="#683539"/>
-<text x="706.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">15.5</text>
-<text x="802.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">−64</text>
-<rect x="852" y="474" width="92" height="26" rx="4" fill="#683539"/>
-<text x="898.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">14%</text>
-<rect x="948" y="474" width="92" height="26" rx="4" fill="#41262a"/>
-<text x="994.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.51</text>
-<text x="1090.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">74%</text>
-<line x1="0" y1="532" x2="1138" y2="532" stroke="#3d444d"/>
+<text x="217.0" y="491.5" text-anchor="middle" font-size="12" fill="#9198a1">647M</text>
+<text x="252" y="491.5" text-anchor="start" font-size="12" fill="#9198a1">whole clip</text>
+<text x="402" y="491.5" text-anchor="start" font-size="12" fill="#9198a1">GPU</text>
+<text x="506.0" y="491.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
+<rect x="528" y="474" width="88" height="26" rx="4" fill="#683539"/>
+<text x="572.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">2.07</text>
+<rect x="620" y="474" width="88" height="26" rx="4" fill="#683539"/>
+<text x="664.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">11.9</text>
+<rect x="712" y="474" width="88" height="26" rx="4" fill="#683539"/>
+<text x="756.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">15.5</text>
+<text x="848.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">−64</text>
+<rect x="896" y="474" width="88" height="26" rx="4" fill="#683539"/>
+<text x="940.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">14%</text>
+<rect x="988" y="474" width="88" height="26" rx="4" fill="#41262a"/>
+<text x="1032.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">4.51</text>
+<text x="1124.0" y="491.5" text-anchor="middle" font-size="13" fill="#e6edf3">74%</text>
+<line x1="0" y1="532" x2="1170" y2="532" stroke="#3d444d"/>
 <text x="8" y="521.5" text-anchor="start" font-size="13" fill="#9198a1" font-style="italic">Still face</text>
-<text x="223.0" y="521.5" text-anchor="middle" font-size="12" fill="#9198a1"></text>
-<text x="258" y="521.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
-<text x="342" y="521.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
-<text x="446.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
-<text x="514.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">1.00</text>
-<text x="610.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
-<text x="706.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
-<text x="802.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
-<text x="898.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0%</text>
-<text x="994.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.68</text>
-<text x="1090.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">77%</text>
+<text x="217.0" y="521.5" text-anchor="middle" font-size="12" fill="#9198a1"></text>
+<text x="252" y="521.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
+<text x="402" y="521.5" text-anchor="start" font-size="12" fill="#9198a1"></text>
+<text x="506.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1"></text>
+<text x="572.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">1.00</text>
+<text x="664.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
+<text x="756.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
+<text x="848.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1">–</text>
+<text x="940.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0%</text>
+<text x="1032.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">0.68</text>
+<text x="1124.0" y="521.5" text-anchor="middle" font-size="13" fill="#9198a1" font-style="italic">77%</text>
 <rect x="8" y="546" width="26" height="16" rx="4" fill="#234c7e"/>
 <text x="41" y="558.5" font-size="12" fill="#9198a1">among the best</text>
 <rect x="161" y="546" width="26" height="16" rx="4" fill="#193251"/>

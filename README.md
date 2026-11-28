@@ -141,7 +141,7 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | Model | Size | Audio ahead | Runs on | Head | Multiface score | Lip error, Callable held-out (mm) | Lip error, VOCASET (×10⁻⁵ m²) | Timing on Multiface (ms) | Lips close on p/b/m (real 92%) | SyncNet confidence | Lip-reading error |
 |---|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | *Real speech* |  |  |  |  | *0.00* | *0.0* | *0.0* | *0* | *92%* | – | – |
-| **callable-lipsync tiny** | 16.8M | 0.64 s * | 1 CPU thread | ✓ | **0.69** | **7.5** | 6.1 | **0** | 75% | **6.06** | 70% |
+| **callable-lipsync tiny** | 16.8M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.69** | **7.5** | 6.1 | **0** | 75% | **6.06** | 70% |
 | **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.76** | **8.0** | 6.5 | **0** | 45% | 5.89 | 72% |
 | UniTalker-B | 96M | whole clip | GPU |  | **0.81** | 9.5 | **1.4** | −28 | 81% | 5.76 | **67%** |
 | ARTalk | 490M | 4 s windows | GPU | ✓ | 0.87 | **8.1** | 7.6 | +12 | 89% | 5.44 | **69%** |
@@ -161,7 +161,7 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 - Multiface (612 sentences, 10 people) is the neutral set: none of these models was trained on it. Callable held-out is held-out clips of Callable's proprietary dataset, recorded like our training data, so it favours our models. VOCASET is the field's standard test, and favours the models trained on it (UniTalker, CodeTalker, SelfTalk).
 - † Audio2Face is measured on its own face for the Multiface columns. Models with ARKit output (Audio2Face, LAM-A2E, EmoTalk, SAiD) are otherwise shown through one ARKit rig on FLAME, which may cost them some lip closures.
 - SyncNet and lip reading run on grey renders of the face. Their numbers are relative: the real speaker's render reads far better than any model.
-- Size is the parameter count, audio encoder included. Audio ahead is how much audio after a frame the model uses to make it; "whole clip" models need the whole recording first. * tiny takes 0 to 0.64 s, your choice; its lips score the same from 0.16 s.
+- Size is the parameter count, audio encoder included. Audio ahead is how much audio after a frame the model uses to make it; "whole clip" models need the whole recording first. tiny's lips use 0.16 s and its head 0.64 s; it also runs with less (0 to 0.64 s, your choice).
 - Speed is not compared: ours run on one CPU thread, the others on a GPU.
 
 </details>
