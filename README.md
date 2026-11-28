@@ -15,13 +15,13 @@ Trained on English, might work on other languages.
 <br/>
 
 <p align="center">
-  <img src="files/demo.gif" width="720" />
+  <img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/demo.gif" width="720" />
 </p>
 
 <details>
 <summary>Demo with sound</summary>
 
-[files/demo.mp4](files/demo.mp4)
+[files/demo.mp4](https://github.com/callabledev/callable-lipsync/blob/main/files/demo.mp4)
 
 A recorded two-person conversation. The avatar voices one speaker and listens to the other. Both faces are drawn from the same frames of the `tiny` model: a FLAME 2023 Open head, and a 2D face driven by ARKit blendshape weights.
 
@@ -231,10 +231,10 @@ It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come st
 <h2 align="center">Links</h2>
 <br/>
 
-- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](examples/browser): both models on a recorded conversation, a 3D head and a 2D face
-- The ARKit converter [in JavaScript](js/arkit.js) and [in Python](src/callable_lipsync/arkit.py)
-- [Python example](examples/python/wav_to_frames.py) and [Node example](examples/node/wav_to_frames.mjs)
-- [The engine in JavaScript](js/engine.js) and [in Python](src/callable_lipsync/engine.py)
+- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, a 3D head and a 2D face
+- The ARKit converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/arkit.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/arkit.py)
+- [Python example](https://github.com/callabledev/callable-lipsync/blob/main/examples/python/wav_to_frames.py) and [Node example](https://github.com/callabledev/callable-lipsync/blob/main/examples/node/wav_to_frames.mjs)
+- [The engine in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/engine.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/engine.py)
 - [Callable](https://callable.com.ai)
 
 <br/>
@@ -255,7 +255,7 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 | | |
 |---|---|
 | Model | callable-lipsync tiny and nano, by Callable |
-| License | [Apache 2.0](LICENSE) (weights and code) |
+| License | [Apache 2.0](https://github.com/callabledev/callable-lipsync/blob/main/LICENSE) (weights and code) |
 | Training data | Callable's proprietary dataset |
 
 **Citations**
