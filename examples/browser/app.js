@@ -4,7 +4,7 @@ import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './f
 const $ = id => document.getElementById(id), FPS = 25, SR = 16000;
 // audio ahead of a frame -> engine settings; `ready`: frames after a frame's own start until it can be computed
 // the two models. nano: face, jaw and head rotation only, always 0.16 s of audio ahead
-const MODELS = { tiny: { base: '../../models/tiny/', rest: 'assets/rest.json', total: 17.4e6 }, nano: { base: '../../models/nano/', rest: 'assets/rest_nano.json', total: 2.5e6, mode: { known: 0, wait: 4, ready: 5 } } };
+const MODELS = { tiny: { base: '../../models/tiny/', rest: 'assets/rest.json', total: 17.7e6 }, nano: { base: '../../models/nano/', rest: 'assets/rest_nano.json', total: 2.5e6, mode: { known: 0, wait: 4, ready: 5 } } };
 const MODES = { '0.64': { known: 12, wait: 4, ready: 16 }, '0.48': { known: 8, wait: 4, ready: 12 }, '0.32': { known: 4, wait: 4, ready: 8 }, '0.16': { known: 0, wait: 4, ready: 5 }, '0.08': { known: -2, wait: 2, ready: 3 }, '0': { known: -4, wait: 0, ready: 1 } };
 const BARS = ['jawOpen', 'mouthFunnel', 'mouthPucker', 'mouthClose', 'mouthSmileLeft', 'mouthSmileRight', 'mouthLowerDownLeft', 'mouthUpperUpLeft', 'mouthStretchLeft', 'browInnerUp', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookInLeft', 'eyeLookOutLeft', 'eyeLookUpLeft', 'eyeLookDownLeft'];
 const S = { ctx: null, clips: {}, stream: 0, frames: [], playing: false, t0: 0, delay: 0, sent: 0, x: null, src: null, timer: null, late: 0, lateSeen: -1, ms: 0, n: 0, last: null, cur: new Float32Array(118), fx: new Float32Array(118), gain: 1, rest: null, tick: 0, ready: false, model: 'tiny', loaded: {} };

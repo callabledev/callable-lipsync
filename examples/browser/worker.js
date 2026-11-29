@@ -5,7 +5,7 @@ let engine = null, stream = 0, queue = Promise.resolve(); const engines = {};   
 async function handle(m) {
   if (m.type === 'init') {
     if (engines[m.model]) { postMessage({ type: 'ready', model: m.model, again: true }); return; }
-    const t0 = performance.now(); let bytes = 0, total = m.total || 17.4e6;
+    const t0 = performance.now(); let bytes = 0, total = m.total || 17.7e6;
     const eng = engines[m.model] = await Engine.create(ort, async f => { const b = await (await fetch(new URL(m.base + f, import.meta.url))).arrayBuffer(); if (f === 'meta.json') total = JSON.parse(new TextDecoder().decode(b)).bytes || total; else bytes += b.byteLength; postMessage({ type: 'progress', model: m.model, file: f, bytes, total }); return b; });
     postMessage({ type: 'ready', model: m.model, meta: eng.meta, bytes, ms: performance.now() - t0 });
   } else if (m.type === 'reset') { stream = m.stream; engine = engines[m.model]; engine.reset(m.options); }

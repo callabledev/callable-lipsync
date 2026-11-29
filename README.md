@@ -8,7 +8,7 @@
 
 **callable-lipsync** - a tiny pre-trained streaming speech-to-face model by [Callable](https://callable.com.ai/). Speech (audio) goes in, face animation parameters come out (FLAME 2023 Open / ARKit). Needs 160ms lookahead for lips+face and 640ms for head movements. Try the [live demo](https://research.callable.com.ai/lipsync/).
 
-Comes in 2 sizes: `tiny` (16.8M; 36x realtime) and `nano` (2.4M; 95x realtime), on one CPU thread in Python. In a browser (WebAssembly) they run at 7x and 18x realtime.
+Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), on one CPU thread in Python. In a browser (WebAssembly) they run at 7x and 18x realtime.
 
 Trained on English, might work on other languages.
 
@@ -90,7 +90,7 @@ Python and JavaScript run the same engine: the same audio and seed give the same
 
 - **Tiny**
 
-  Two sizes. `tiny` is 16.8M parameters and a 17.4 MB download. `nano` is 2.4M parameters and 2.5 MB.
+  Two sizes. `tiny` is 17.1M parameters and a 17.7 MB download. `nano` is 2.4M parameters and 2.5 MB.
 
 - **Fast**
 
@@ -125,14 +125,15 @@ Python and JavaScript run the same engine: the same audio and seed give the same
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/benchmarks-dark.svg">
-    <img alt="Benchmark summary: callable-lipsync tiny and nano against 12 other speech-to-face models on seven measures" src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/benchmarks-light.svg" width="100%">
+    <img alt="Benchmark summary: callable-lipsync tiny and nano against 13 other speech-to-face models on seven measures" src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/benchmarks-light.svg" width="100%">
   </picture>
 </p>
 
 Each column is colored by rank among the models: blue is better, red is worse, and **bold** marks the best few.
 
 - On speech from people it has never heard (Multiface), `tiny` has the best overall score and exact timing, and it has the lowest lip error on Callable held-out.
-- Its weak point is closing the lips on p, b and m, and with it lip reading: the models trained on VOCASET close more often.
+- Since 0.2.0 both models close the lips on p, b and m as often as real speakers do (93% and 91%; real 92%), up from 75% and 45% in 0.1.0.
+- Lip reading is where they still trail: the larger SelfTalk, UniTalker and ARTalk read better.
 - On VOCASET's own test the models trained on VOCASET win clearly, as expected.
 
 <details>
@@ -141,15 +142,16 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | Model | Size | Audio ahead | Runs on | Head | Multiface score | Lip error, Callable held-out (mm) | Lip error, VOCASET (×10⁻⁵ m²) | Timing on Multiface (ms) | Lips close on p/b/m (real 92%) | SyncNet confidence | Lip-reading error |
 |---|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | *Real speech* |  |  |  |  | *0.00* | *0.0* | *0.0* | *0* | *92%* | – | – |
-| **callable-lipsync tiny** | 16.8M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.69** | **7.5** | 6.1 | **0** | 75% | **6.06** | 70% |
-| **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.76** | **8.0** | 6.5 | **0** | 45% | 5.89 | 72% |
+| **callable-lipsync tiny** | 17.1M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.67** | **7.4** | 6.1 | **0** | **93%** | 6.07 | 72% |
+| **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.69** | **7.7** | 6.3 | **0** | 91% | **6.13** | 74% |
 | UniTalker-B | 96M | whole clip | GPU |  | **0.81** | 9.5 | **1.4** | −28 | 81% | 5.76 | **67%** |
 | ARTalk | 490M | 4 s windows | GPU | ✓ | 0.87 | **8.1** | 7.6 | +12 | 89% | 5.44 | **69%** |
 | NVIDIA Audio2Face-3D v3.0 † | 181M | 0.75 s | GPU |  | 1.00 | 13.3 | 12.1 | −24 | **96%** | 2.13 | 80% |
 | EmoTalk | 641M | whole clip | GPU |  | 1.00 | 8.2 | 4.1 | −16 | 0% | 2.56 | 85% |
 | NVIDIA Audio2Face-3D v2.3 † | 18M | 0.26 s | GPU |  | 1.00 | 8.9 | 5.3 | **0** | **98%** | 4.53 | 78% |
-| SelfTalk | 769M | whole clip | GPU |  | 1.11 | 9.0 | **2.6** | −80 | **90%** | **6.10** | **52%** |
+| SelfTalk | 769M | whole clip | GPU |  | 1.11 | 9.0 | **2.6** | −80 | 90% | **6.10** | **52%** |
 | CodeTalker | 319M | whole clip | GPU |  | 1.17 | 9.3 | **3.2** | −84 | 68% | **6.08** | 69% |
+| HeadAudio | 3.6K | none | browser |  | 1.26 | 9.4 | 5.6 | +132 | 47% | 1.68 | 80% |
 | LAM-A2E | 102M | whole clip | GPU |  | 1.30 | 9.2 | 3.9 | −80 | 18% | 3.77 | 78% |
 | SAiD | 101M | whole clip | GPU |  | 1.30 | 10.0 | 4.9 | −80 | 83% | 3.36 | 79% |
 | DiffPoseTalk | 129M | whole clip | GPU | ✓ | 1.57 | 11.0 | 17.2 | −96 | 38% | 5.68 | 71% |
@@ -187,11 +189,11 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | Streaming, any chunk size | ✅ | ✅ |
 | ARKit blendshape weights | ✅ | ✅ |
 | Python and JavaScript | ✅ | ✅ |
-| Parameters | 16.8M | 2.4M |
-| Size (ONNX, 8-bit weights) | 17.4 MB | 2.5 MB |
+| Parameters | 17.1M | 2.4M |
+| Size (ONNX, 8-bit weights) | 17.7 MB | 2.5 MB |
 | Audio ahead | 0 to 0.64 s, your choice | 0.16 s, fixed |
 | Python, one thread | 1.1 ms a frame | 0.4 ms a frame |
-| Browser (WebAssembly), one thread | 5.8 ms a frame | 2.2 ms a frame |
+| Browser (WebAssembly), one thread | 5.9 ms a frame | 2.2 ms a frame |
 
 Measured on an AMD Ryzen 7 9700X; a frame is 40 ms of audio. `tiny` at 0.64 s of audio ahead.
 
@@ -270,7 +272,7 @@ It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come st
 - ✅ FLAME 2023 Open output
 - ✅ ARKit blendshape converter in both packages
 - ✅ Browser demo
-- ✅ Benchmarks against 12 other speech-to-face models
+- ✅ Benchmarks against 13 other speech-to-face models
 
 **Planned**
 

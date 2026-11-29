@@ -1,6 +1,6 @@
 {
   "name": "callable-lipsync",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A tiny speech-to-face model that runs in the browser: streaming lip sync, blinks, gaze and head motion on one CPU thread",
   "type": "module",
   "main": "js/index.js",
