@@ -6,7 +6,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url), { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const root = process.argv[2] || 'http://127.0.0.1:8765/';
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), page = await browser.newPage();
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage();
 page.on('console', (m) => { if (m.type() === 'error') console.log('page:', m.text()); });
 await page.goto(root + 'tests/browser/node.html'); await page.waitForFunction(() => window.ready);
 let bad = 0;
@@ -21,4 +21,14 @@ for (const c of [{ model: 'tiny', ahead: 0.16, rate: 48000 }, { model: 'tiny', a
 }
 { const r = await page.evaluate(() => window.restart()); const ok = r.framesBefore > 10 && Math.abs(r.delayTime - r.delay) < 1e-3 && r.framesAfter < r.framesBefore; console.log(ok ? 'ok  ' : 'FAIL', 'start() with a new ahead:', JSON.stringify(r)); if (!ok) bad++; }
 for (const w of ['missing.js', 'throwing-worker.js']) { const r = await page.evaluate((w) => window.broken(w), w); const ok = r.startsWith('rejected'); console.log(ok ? 'ok  ' : 'FAIL', `a worker that does not start (${w}):`, r); if (!ok) bad++; }
+{          // driveTalkingHead on a TalkingHead avatar (loads TalkingHead and three.js from the jsDelivr CDN)
+  const cdn = ['https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8.2/modules/talkinghead.mjs', 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js'];
+  const up = (await Promise.all(cdn.map((u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok, () => false)))).every(Boolean);
+  if (!up) { console.log('SKIP driveTalkingHead: the jsDelivr CDN (TalkingHead, three.js) cannot be reached'); await browser.close(); process.exit(bad ? 1 : 0); }
+  const p = await browser.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); await p.goto(root + 'tests/browser/talkinghead.html');
+  await p.waitForFunction(() => window.ready, null, { timeout: 60000 }).catch(() => errors.push('the page did not get ready'));
+  const r = errors.length ? {} : await p.evaluate(() => window.run()).catch((e) => { errors.push(e.message); return {}; }), a = r.afterRelease || {}; r.errors = errors;
+  const ok = !errors.length && r.framesTiny > 50 && r.maxJaw > 0.2 && r.blinkLimitTiny && r.eyeContact === 0 && r.blinkRealtimeNano === null && r.blinkLimitNano && r.eyeContactNano > 0 && r.jawNano != null && r.bodyNano === null && r.newAvatar && r.jawNewAvatar != null && a.jaw === null && a.blink === null && a.eyeContact > 0 && a.update === null;
+  console.log(ok ? 'ok  ' : 'FAIL', 'driveTalkingHead:', JSON.stringify(r)); if (!ok) bad++; await p.close();
+}
 await browser.close(); process.exit(bad ? 1 : 0);
