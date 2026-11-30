@@ -1,12 +1,15 @@
 {
   "name": "callable-lipsync",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A tiny speech-to-face model that runs in the browser: streaming lip sync, blinks, gaze and head motion on one CPU thread",
   "type": "module",
   "main": "js/index.js",
   "types": "js/index.d.ts",
   "exports": {
     ".": { "types": "./js/index.d.ts", "default": "./js/index.js" },
+    "./web": { "types": "./js/web.d.ts", "default": "./js/web.js" },
+    "./web-worker": "./js/web-worker.js",
+    "./web-capture": "./js/web-capture.js",
     "./engine": "./js/engine.js",
     "./models/*": "./models/*"
   },
@@ -18,5 +21,5 @@
   "repository": { "type": "git", "url": "git+https://github.com/callabledev/callable-lipsync.git" },
   "bugs": { "url": "https://github.com/callabledev/callable-lipsync/issues", "email": "support@callable.com.ai" },
   "peerDependencies": { "onnxruntime-web": ">=1.17.0" },
-  "sideEffects": false
+  "sideEffects": ["./js/web-worker.js", "./js/web-capture.js"]
 }

@@ -76,7 +76,7 @@ class Engine:
         if self.nano:
             wait, known, hop = m["future"], 0, 1
         self.known, self.wait, self.guide, self.temp, self.blink_temp, self.smooth, self.floor, self.quiet = known, wait, guide, temp, blink_temp, smooth, floor, quiet
-        self.en, self.en_rest, self.last_loud, self.gate = [], np.zeros(0), -1e9, 0.0
+        self.en, self.en0, self.en_rest, self.last_loud, self.gate = [], 0, np.zeros(0), -1e9, 0.0          # en[k - en0]: is there sound in frame k
         self.hiss, self.rand, self.blink_rand = _Rng(0x5BD1E995), _Rng(seed), _Rng((int(seed) ^ 0x9E3779B9) & _M)          # the noise floor is the same on every run; blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
         self.hop = hop or (m["stride"] if wait == m["future"] and known >= m["stride"] else 1)
         self.audio, self.a0, self.an = np.zeros(0, np.float32), 0, 0          # samples [a0, an) are held
@@ -95,6 +95,11 @@ class Engine:
         e = np.concatenate([self.en_rest, x.astype(np.float64)]); k = len(e) // FRAME
         if k:
             self.en.extend(((e[:k * FRAME].reshape(k, FRAME) ** 2).sum(1) / FRAME > LOUD).tolist())
+        if len(self.en) > 4096:          # a long stream: drop what the silence gate no longer reads
+            cut = min(len(self.en) - 1024, (self.out if self.nano else self.nface) - HOLD - 1 - self.en0)
+            if cut > 0:
+                del self.en[:cut]
+                self.en0 += cut
         self.en_rest = e[k * FRAME:]
         if self.floor:          # a noise floor: exact digital silence is something the model never heard
             r = self.hiss.many(3 * len(x)).reshape(-1, 3)
@@ -156,8 +161,8 @@ class Engine:
         return get(self.h_name, f), get(self.s_name, f)
 
     def _mute(self, tt):          # the silence gate's value for frame tt (frames in order)
-        for k in range(max(0, tt - HOLD), min(len(self.en) - 1, tt + self.wait) + 1):
-            if self.en[k]:
+        for k in range(max(self.en0, tt - HOLD), min(self.en0 + len(self.en) - 1, tt + self.wait) + 1):
+            if self.en[k - self.en0]:
                 self.last_loud = max(self.last_loud, k)
         self.gate = self.gate + 0.2 * (1 - self.gate) if self.last_loud < tt - HOLD else self.gate * 0.45
         return self.gate if self.quiet and self.closed is not None else 0.0

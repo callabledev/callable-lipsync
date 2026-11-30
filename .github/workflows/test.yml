@@ -52,6 +52,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Unit tests of the browser node's resampler
+        run: node --test tests/web.test.mjs
       - name: Pack and install the package as a user would
         run: |
           npm pack
@@ -59,6 +61,24 @@ jobs:
           npm install ../callable-lipsync-*.tgz onnxruntime-web
           cp ../tests/smoke.mjs .
           node smoke.mjs
+
+  browser:
+    # LipSyncNode in headless Chromium: frames on time against the offline engine, a slow worker, a worker that fails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright's Chromium
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm install playwright@1.64.1
+          npx playwright install --with-deps chromium
+      - name: Run the browser tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
+          until curl -sf http://127.0.0.1:8765/ > /dev/null; do sleep 0.2; done
+          PLAYWRIGHT=/tmp/pw/node_modules/playwright node tests/browser/run.mjs
 
   site:
     runs-on: ubuntu-latest
