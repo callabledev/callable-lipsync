@@ -25,9 +25,9 @@ window.run = async () => {
   release(); await wait(200);
   out.afterRelease = { jaw: head.mtAvatar.jawOpen.realtime, blink: head.mtAvatar.eyeBlinkLeft.realtime, eyeContact: head.opt.avatarIdleEyeContact, update: head.opt.update };
   const lip2 = await LipSyncNode.create(ctx, { base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
-  const release2 = driveTalkingHead(head, lip2); await wait(300); lip2.dispose(); await wait(300);          // a disposed node: TalkingHead's audio goes back once, then stays
+  const release2 = driveTalkingHead(head, lip2); await wait(300);
   let churn = 0; const g = head.audioSpeechGainNode, dis = g.disconnect.bind(g); g.disconnect = (...a) => { churn++; return dis(...a); };
-  await wait(500); g.disconnect = dis; release2(); out.churnAfterDispose = churn;
+  lip2.dispose(); await wait(800); g.disconnect = dis; release2(); out.churnAfterDispose = churn;          // a disposed node: TalkingHead's audio goes back exactly once (on the next frame, however late a slow machine draws it), then stays
   return out;
 };
 window.ready = true;
