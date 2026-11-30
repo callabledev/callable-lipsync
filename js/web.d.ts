@@ -54,7 +54,7 @@ export declare class LipSyncNode {
   onwarning: ((err: Error) => void) | null;
   onprogress: ((p: { model: ModelName; bytes: number; total: number }) => void) | null;
   load(model: ModelName): Promise<ModelInfo>;
-  /** A new stream (head motion and blinks drawn anew, unless a fixed `seed` repeats them; a new `ahead` changes the output's delay at once). Resolves to true once running,
+  /** A new stream (head motion and blinks drawn anew, unless a fixed `seed` repeats them; frame() and weights() give null until its first frames; a new `ahead` changes the output's delay at once). Resolves to true once running,
    * false if a later start()/stop() replaced it; rejects (the old stream goes on) if the model fails to load. */
   start(options?: Pick<LipSyncNodeOptions, 'model' | 'ahead' | 'seed' | 'expressiveness' | 'playback'>): Promise<boolean>;
   stop(): void;

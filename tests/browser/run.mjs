@@ -19,5 +19,6 @@ for (const c of [{ model: 'tiny', ahead: 0.16, rate: 48000 }, { model: 'tiny', a
   const ok = r.frames > (r.restarts ? 200 : 300) && r.late <= 3 && r.restarts <= (c.other ? 1 : 0) && Math.abs(r.lag) <= 0.1 && r.rmse < (r.restarts ? 0.2 : 0.07) * r.jawSd && Math.abs(r.shownLag) <= 0.2 && r.shownRmse < 0.15 * r.jawSd && r.names === 51 && r.weights === 51;
   console.log(ok ? 'ok  ' : 'FAIL', JSON.stringify(r)); if (!ok) bad++;
 }
+{ const r = await page.evaluate(() => window.restart()); const ok = r.framesBefore > 10 && Math.abs(r.delayTime - r.delay) < 1e-3 && r.framesAfter < r.framesBefore; console.log(ok ? 'ok  ' : 'FAIL', 'start() with a new ahead:', JSON.stringify(r)); if (!ok) bad++; }
 for (const w of ['missing.js', 'throwing-worker.js']) { const r = await page.evaluate((w) => window.broken(w), w); const ok = r.startsWith('rejected'); console.log(ok ? 'ok  ' : 'FAIL', `a worker that does not start (${w}):`, r); if (!ok) bad++; }
 await browser.close(); process.exit(bad ? 1 : 0);

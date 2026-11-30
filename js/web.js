@@ -132,7 +132,8 @@ export class LipSyncNode {
     try { await this.load(want.model ?? this.model); } catch (e) { if (gen === this.gen) this.gen--; throw e; }          // a failed start() does not call off an earlier one still loading
     if (gen !== this.gen) return false;
     if (this.sets !== sets) delete want.expressiveness;          // set() was called meanwhile: it wins
-    this.halt(); const stream = this.stream; Object.assign(this, want); this.output.delayTime.setValueAtTime(this.delay, this.ctx.currentTime); this.stats = { ms: 0, frames: 0, late: 0, restarts: 0 };
+    this.halt(); for (const o of this.out) o.has = false;          // frame()/weights(): null until the new stream's own frames
+    const stream = this.stream; Object.assign(this, want); this.output.delayTime.setValueAtTime(this.delay, this.ctx.currentTime); this.stats = { ms: 0, frames: 0, late: 0, restarts: 0 };
     this.capture.port.postMessage({ type: 'start', stream, model: this.model, ahead: this.model === 'nano' ? 0.16 : this.ahead, seed: this.seed, expressiveness: this.expressiveness }); this.running = true;
     return true;
   }

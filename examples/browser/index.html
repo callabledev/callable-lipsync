@@ -37,21 +37,22 @@
     </div>
     <div class="controls">
       <button id="play" class="button" disabled>▶&nbsp; Play</button>
+      <button id="mic" class="button" disabled>🎤&nbsp; Microphone</button>
       <label>Model <select id="model"><option value="tiny">tiny · 17.1M</option><option value="nano">nano · 2.4M</option></select></label>
       <label>Conversation <select id="clip"><option value="audio/talk_997.mp3">Camera shop</option><option value="audio/talk_2148.mp3">Price negotiation</option><option value="audio/talk_1238.mp3">At the bar</option></select></label>
       <label>Avatar speaks <select id="speaker"><option value="a">speaker A</option><option value="b">speaker B</option><option value="both">both</option></select></label>
       <label>Audio ahead <select id="ahead"><option value="0.64">0.64 s</option><option value="0.48">0.48 s</option><option value="0.32">0.32 s</option><option value="0.16">0.16 s</option><option value="0.08">0.08 s</option><option value="0">none</option></select></label>
       <label>Expressiveness <input id="guide" type="range" min="1" max="3" step="0.1" value="2"> <output id="guide-v">2.0</output></label>
-      <label class="file">or your own audio <input id="file" type="file" accept="audio/*"><span id="file-name"></span></label>
+      <label class="file">or your own audio <input id="file" type="file" accept="audio/*" disabled><span id="file-name"></span></label>
     </div>
     <p id="status" class="status">Loading…</p>
     <table class="stats"><tbody>
       <tr><th>Compute per frame</th><td id="s-ms">–</td><th>Share of one core</th><td id="s-cpu">–</td><th>× real time</th><td id="s-rt">–</td></tr>
-      <tr><th>Late frames</th><td id="s-late">–</td><th>Audio ahead</th><td id="s-ahead">–</td><th>Playback delayed by</th><td id="s-delay">–</td></tr>
+      <tr><th>Late frames</th><td id="s-late">–</td><th>Audio ahead</th><td id="s-ahead">–</td><th id="s-delay-label">Playback delayed by</th><td id="s-delay">–</td></tr>
       <tr><th>Model</th><td id="s-size">–</td><th>Start-up</th><td id="s-load">–</td><th>Position</th><td id="s-time">–</td></tr>
     </tbody></table>
     <details><summary>ARKit weights</summary><div id="bars" class="bars"></div></details>
-    <p class="caption">This runs on your machine. The page downloads the model, feeds it the audio at the pace it plays, and draws the frames that come back. The avatar voices one speaker and stays quiet for the other. <span id="note">Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.</span></p>
+    <p class="caption">This runs on your machine. The page downloads the model, feeds it the audio at the pace it plays, and draws the frames that come back. The avatar voices one speaker and stays quiet for the other. Press <b>Microphone</b> and it follows your own voice instead (nothing is recorded or sent anywhere). <span id="note">Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.</span></p>
   </div>
 </section>
 
@@ -62,7 +63,7 @@
       <p>callable-lipsync is a small neural network that turns speech into face animation: lips and jaw, blinks, brows, gaze, head and neck rotation, and a little upper-body sway. It works on a stream, 40&nbsp;ms of audio at a time, and gives 25 frames a second.</p>
       <p>It comes in two sizes. <b>tiny</b> does all of the above: <b>17.1M parameters</b>, a <b>17.7&nbsp;MB</b> download. <b>nano</b> is the lips, the face and the head's rotation only, with no blinks, eye or body motion: <b>2.4M parameters</b>, <b>2.5&nbsp;MB</b>. Pick either in the demo.</p>
       <p>Both are small enough to run in a browser tab, several times faster than real time on <b>one CPU thread</b> in WebAssembly. There is no GPU and no server behind this page: open the network tab and you will see nothing going out while it plays.</p>
-      <p>We made it for voice agents, where a text-to-speech engine produces audio slightly before it is heard. It also works with a live microphone, with less head–speech coordination (see the table below).</p>
+      <p>We made it for voice agents, where a text-to-speech engine produces audio slightly before it is heard. It also works with a live microphone, with less head–speech coordination (see the table below): try the Microphone button above.</p>
       <p>The weights and the JavaScript engine are under the <a href="https://github.com/callabledev/callable-lipsync/blob/main/LICENSE">Apache-2.0</a> licence. Take them and put them in your own thing.</p>
     </div>
   </div>

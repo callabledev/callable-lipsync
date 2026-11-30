@@ -46,5 +46,14 @@ window.broken = async (worker) => {          // a worker that never starts (miss
   const r = await Promise.race([LipSyncNode.create(ctx, { worker, base: '../../models/' }).then(() => 'resolved', (e) => 'rejected: ' + e.message), timeout]);
   await ctx.close(); return r;
 };
+window.restart = async () => {          // start() with a new ahead: the output's delay follows at once, and the stats start over
+  const ctx = new AudioContext(); await ctx.resume();
+  const lip = await LipSyncNode.create(ctx, { ahead: 0.16, base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
+  lip.output.connect(ctx.destination);          // (a node nothing plays is not rendered, and its delay never updates)
+  await new Promise((r) => setTimeout(r, 1500)); const before = lip.stats.frames;
+  await lip.start({ ahead: 0.64 }); await new Promise((r) => setTimeout(r, 100));
+  const out = { delay: lip.delay, delayTime: lip.output.delayTime.value, framesBefore: before, framesAfter: lip.stats.frames };
+  lip.dispose(); await ctx.close(); return out;
+};
 window.ready = true;
 </script>
