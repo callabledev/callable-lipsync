@@ -100,7 +100,7 @@ function draw() {
 requestAnimationFrame(draw);
 ```
 
-The model runs in a worker, off the page's thread, and the node keeps the face in time with the sound. With a microphone, leave the output unconnected and create it with `{ playback: false, ahead: 0 }`. By default it loads the model and ONNX Runtime from the jsDelivr CDN; `base` and `ort` point it at your own copies.
+The model runs in a worker, off the page's thread, and the node keeps the face in time with the sound. `frame()` and `weights()` return null until the first frames of a stream (also after `start()`), so draw your resting face then. With a microphone, leave the output unconnected and create it with `{ playback: false, ahead: 0 }`. By default it loads the model and ONNX Runtime from the jsDelivr CDN; `base` and `ort` point it at your own copies.
 
 <br/>
 

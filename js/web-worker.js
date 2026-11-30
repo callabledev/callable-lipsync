@@ -37,8 +37,9 @@ function load(model) {          // the model (and its ARKit converter), once
   if (models[model]) return models[model];
   models[model] = (async () => {
     const t0 = performance.now(), o = await runtime(), lip = await LipSync.load(o, { model, load: fetcher(cfg.base + model + '/', model), seed: 0 });
+    const ms = performance.now() - t0;          // the model's own start-up
     await Promise.race([converter(model), new Promise((r) => setTimeout(r, 3000))]);          // `names` usually comes with 'loaded'; a slow download sends them later
-    postMessage({ type: 'loaded', model, ms: performance.now() - t0, bytes: lip.engine.bytes, weights: lip.engine.meta.weights || 0, names: arkits[model] ? arkits[model].names : null });
+    postMessage({ type: 'loaded', model, ms, bytes: lip.engine.bytes, weights: lip.engine.meta.weights || 0, names: arkits[model] ? arkits[model].names : null });
     return lip;
   })();
   models[model].catch(() => { delete models[model]; delete arkits[model]; });          // a failed download can be tried again
