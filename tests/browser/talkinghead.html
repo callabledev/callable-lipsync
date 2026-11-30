@@ -26,8 +26,10 @@ window.run = async () => {
   out.afterRelease = { jaw: head.mtAvatar.jawOpen.realtime, blink: head.mtAvatar.eyeBlinkLeft.realtime, eyeContact: head.opt.avatarIdleEyeContact, update: head.opt.update };
   const lip2 = await LipSyncNode.create(ctx, { base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
   const release2 = driveTalkingHead(head, lip2); await wait(300);
-  let churn = 0; const g = head.audioSpeechGainNode, dis = g.disconnect.bind(g); g.disconnect = (...a) => { churn++; return dis(...a); };
-  lip2.dispose(); await wait(800); g.disconnect = dis; release2(); out.churnAfterDispose = churn;          // a disposed node: TalkingHead's audio goes back exactly once (on the next frame, however late a slow machine draws it), then stays
+  const gains = [head.audioSpeechGainNode, head.audioStreamGainNode].filter(Boolean), calls = gains.map(() => []), reverb = head.audioReverbNode;
+  gains.forEach((g, i) => { for (const k of ['connect', 'disconnect']) { const f = g[k].bind(g); g[k] = (...a) => { calls[i].push(k + ':' + (a[0] === lip2.input ? 'node' : a[0] === reverb ? 'reverb' : 'other')); return f(...a); }; } });
+  lip2.dispose(); await wait(800);          // a disposed node: TalkingHead's audio goes back exactly once (on the next frame, however late a slow machine draws it), then stays
+  gains.forEach((g) => { delete g.connect; delete g.disconnect; }); release2(); out.afterDispose = calls.map((c) => c.join(' '));
   return out;
 };
 window.ready = true;
