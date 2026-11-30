@@ -36,7 +36,9 @@ async function begin(playback, g, ahead) {          // a new stream on the model
   const L = S.lip; $('s-ahead').textContent = (model === 'nano' ? 0.16 : ahead).toFixed(2) + ' s' + (playback ? '' : ' (microphone)'); $('s-delay-label').textContent = playback ? 'Playback delayed by' : 'Face behind your voice'; $('s-delay').textContent = `${Math.round(L.delay * 1000)} ms`; return true;
 }
 async function play() {
-  stop(); S.want = 'clip'; const g = gen, ctx = await audio(), buf = S.own || await clip($('clip').value), speaker = $('speaker').value; if (g !== gen || !await begin(true, g, +$('ahead').value)) return; const L = S.lip;
+  stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
+  try { buf = S.own || await clip($('clip').value); } catch (e) { if (g !== gen) return; throw e; }          // a clip that failed after a later press: that press goes on
+  if (g !== gen || !await begin(true, g, +$('ahead').value)) return; const L = S.lip;
   const src = ctx.createBufferSource(); src.buffer = buf; S.src = src;
   if (speaker === 'both' || buf.numberOfChannels < 2) src.connect(L.input);          // the model hears the speaker the avatar voices; you hear both, as late as the model's frames
   else { S.split = ctx.createChannelSplitter(2); src.connect(S.split); S.split.connect(L.input, speaker === 'a' ? 0 : 1); }
@@ -88,7 +90,7 @@ async function init() {
   };
   for (const id of ['clip', 'speaker', 'ahead']) $(id).onchange = () => { if (id === 'clip') { S.own = null; $('file-name').textContent = ''; } if (S.playing === 'clip' || S.want === 'clip') play().catch(fail); };          // the microphone always runs with no audio ahead
   $('guide').oninput = () => { const v = +$('guide').value; $('guide-v').textContent = v.toFixed(1); S.gain = v / 2; S.lip.set({ expressiveness: v }); };          // at once on the face on show; the head's motion still to be drawn follows the new setting too (it is planned up to a second ahead)
-  $('file').onchange = async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; try { await audio(); S.own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); $('file-name').textContent = fl.name; $('speaker').value = 'both'; play().catch(fail); } catch (err) { status('That file could not be decoded as audio.'); } };          // cleared, so the same file can be picked again
+  $('file').onchange = async e => { const fl = e.target.files[0], g = gen; e.target.value = ''; if (!fl) return; try { await audio(); S.own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); $('file-name').textContent = fl.name; $('speaker').value = 'both'; if (g === gen) play().catch(fail); } catch (err) { if (g === gen) status('That file could not be decoded as audio.'); } };          // cleared, so the same file can be picked again
   $('loading').hidden = true; busy(false); $('file').disabled = false; if (!S.warned) status('Ready. Press play (sound on), or talk into your microphone.');          // the buttons work only now, with everything above in place
 }
 function face2d() {          // the 2D face and the weight bars, once the ARKit shape names are known (with the model, or later if its files came late)
