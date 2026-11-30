@@ -31,7 +31,7 @@ for (const w of ['missing.js', 'throwing-worker.js']) { const r = await page.eva
   const p = await browser.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); await p.goto(root + 'tests/browser/talkinghead.html');
   await p.waitForFunction(() => window.ready, null, { timeout: 60000 }).catch(() => errors.push('the page did not get ready'));
   const r = errors.length ? {} : await p.evaluate(() => window.run()).catch((e) => { errors.push(e.message); return {}; }), a = r.afterRelease || {}; r.errors = errors;
-  const ok = !errors.length && r.framesTiny > 50 && r.maxJaw > 0.2 && r.blinkLimitTiny && r.eyeContact === 0 && r.blinkRealtimeNano === null && r.blinkLimitNano && r.eyeContactNano > 0 && r.jawNano != null && r.bodyNano === null && r.newAvatar && r.jawNewAvatar != null && a.jaw === null && a.blink === null && a.eyeContact > 0 && a.update === null;
+  const ok = !errors.length && r.framesTiny > 50 && r.maxJaw > 0.2 && r.blinkLimitTiny && r.eyeContact === 0 && r.blinkRealtimeNano === null && r.blinkLimitNano && r.eyeContactNano > 0 && r.jawNano != null && r.bodyNano === null && r.newAvatar && r.jawNewAvatar != null && a.jaw === null && a.blink === null && a.eyeContact > 0 && a.update === null && r.churnAfterDispose === 0;
   console.log(ok ? 'ok  ' : 'FAIL', 'driveTalkingHead:', JSON.stringify(r)); if (!ok) bad++; await p.close();
 }
 await browser.close(); process.exit(bad ? 1 : 0);

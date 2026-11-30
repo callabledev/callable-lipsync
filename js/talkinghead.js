@@ -4,7 +4,7 @@
 //   import { TalkingHead } from 'talkinghead';
 //   import { LipSyncNode } from 'callable-lipsync/web';
 //   import { driveTalkingHead } from 'callable-lipsync/talkinghead';
-//   const ctx = new AudioContext();
+//   const ctx = new AudioContext({ sampleRate: 24000 });      // the stream's rate, if you stream to TalkingHead (see below)
 //   const head = new TalkingHead(el, { audioCtx: ctx, lipsyncModules: ['en'] }); await head.showAvatar({ url: 'avatar.glb' });
 //   const lip = await LipSyncNode.create(ctx);
 //   const release = driveTalkingHead(head, lip);      // head.speakAudio(), its streaming and its TTS now animate through the model
@@ -83,7 +83,7 @@ export function driveTalkingHead(head, lip, { audio = true, head: turns = true, 
     mt = head.mtAvatar; build();
   }
   function route() {          // TalkingHead's speech and stream into the node, its output to the reverb (again, if TalkingHead rebuilt its graph)
-    if (!audio) return;
+    if (!audio || lip.disposed) return;          // a disposed node takes no audio: what it had goes back once, in update()
     const now = [head.audioSpeechGainNode, head.audioStreamGainNode].filter((n) => n && !routed.has(n));
     if (!now.length && outTo === head.audioReverbNode) return;
     if (head.audioCtx !== lip.ctx) {

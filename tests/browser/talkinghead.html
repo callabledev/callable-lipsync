@@ -24,6 +24,10 @@ window.run = async () => {
   out.newAvatar = head.mtAvatar !== oldMt; out.jawNewAvatar = head.mtAvatar.jawOpen.realtime;
   release(); await wait(200);
   out.afterRelease = { jaw: head.mtAvatar.jawOpen.realtime, blink: head.mtAvatar.eyeBlinkLeft.realtime, eyeContact: head.opt.avatarIdleEyeContact, update: head.opt.update };
+  const lip2 = await LipSyncNode.create(ctx, { base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
+  const release2 = driveTalkingHead(head, lip2); await wait(300); lip2.dispose(); await wait(300);          // a disposed node: TalkingHead's audio goes back once, then stays
+  let churn = 0; const g = head.audioSpeechGainNode, dis = g.disconnect.bind(g); g.disconnect = (...a) => { churn++; return dis(...a); };
+  await wait(500); g.disconnect = dis; release2(); out.churnAfterDispose = churn;
   return out;
 };
 window.ready = true;
