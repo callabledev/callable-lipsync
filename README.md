@@ -309,7 +309,7 @@ const lip = await LipSyncNode.create(ctx);
 const release = driveTalkingHead(head, lip);         // head.speakAudio(...) and its streams (and its TTS, with ttsEndpoint set) now animate through the model
 ```
 
-Make the AudioContext at the sample rate of what you stream to TalkingHead (or resample it first): a shared context does not resample its streams. With the default 0.16 s of audio ahead the lips are complete but head turns are not timed to the words; `LipSyncNode.create(ctx, { ahead: 0.64 })` times them, for a longer delay.
+Make the AudioContext at the sample rate of what you stream to TalkingHead (or resample it first): a shared context does not resample its streams. With the default 0.16 s of audio ahead the lips are complete but head turns are not timed to the words; `LipSyncNode.create(ctx, { ahead: 0.64 })` times them, for a longer delay. Rigs differ in how far a shape goes: `driveTalkingHead(head, lip, { shapes: { cheekPuff: 0.3 } })` scales one down (the avatar page does that for its avatar, whose cheekPuff is a full balloon).
 
 **Any three.js avatar with ARKit blend shapes** (the 52 named shapes many web avatars carry):
 
