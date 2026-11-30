@@ -8,6 +8,7 @@
   "exports": {
     ".": { "types": "./js/index.d.ts", "default": "./js/index.js" },
     "./web": { "types": "./js/web.d.ts", "default": "./js/web.js" },
+    "./talkinghead": { "types": "./js/talkinghead.d.ts", "default": "./js/talkinghead.js" },
     "./web-worker": "./js/web-worker.js",
     "./web-capture": "./js/web-capture.js",
     "./engine": "./js/engine.js",
