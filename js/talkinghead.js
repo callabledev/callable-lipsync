@@ -43,7 +43,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // options: audio (default true: route TalkingHead's speech and stream through the node), head (default true: the head and
 // body turns), eyes (default true: blinks and gaze from the model, with tiny; false leaves them to TalkingHead), gain
 // (default 1: how far the face and head move), shapes (each blend shape's own gain on top, e.g. { cheekPuff: 0.3 }: rigs
-// differ in how far a shape goes). Returns a function that gives the avatar back to TalkingHead.
+// differ in how far a shape goes; gain and shapes leave the blinks and gaze as they are). Returns a function that gives the avatar back to TalkingHead.
 export function driveTalkingHead(head, lip, { audio = true, head: turns = true, eyes = true, gain = 1, shapes = {} } = {}) {
   if (!head || !head.opt) throw new Error('callable-lipsync: driveTalkingHead needs a TalkingHead');          // before showAvatar too: the avatar is picked up when it comes
   if (audio && (head.audioCtx !== lip.ctx || head.opt.audioCtx !== lip.ctx)) throw new Error('callable-lipsync: make one AudioContext and give it to both: new TalkingHead(el, { audioCtx: ctx }) and LipSyncNode.create(ctx) (or pass { audio: false })');

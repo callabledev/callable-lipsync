@@ -4,8 +4,7 @@
 // upper end of the 50-100 ms its README recommends. Between clips the left avatar's model runs on silence, so it
 // keeps blinking, looking and moving like someone listening; the right one has TalkingHead's own idle motion.
 import { TalkingHead } from 'talkinghead';
-import { PMREMGenerator, NeutralToneMapping } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { NeutralToneMapping } from 'three';
 import { LipSyncNode } from '../../js/web.js';
 import { driveTalkingHead } from '../../js/talkinghead.js';
 const $ = id => document.getElementById(id), HA = 'https://cdn.jsdelivr.net/npm/@met4citizen/headaudio@1.1.0/dist/', HA_LEAD = 0.1, AVATAR = 'assets/avatar.glb';
@@ -20,7 +19,7 @@ function head(el) {          // a TalkingHead with the avatar, no lip sync of it
   const h = new TalkingHead(el, { audioCtx: S.ctx, lipsyncModules: [], cameraView: 'head', cameraRotateEnable: true, avatarMood: 'neutral', modelFPS: 60, ...LIGHT });
   for (const m of Object.values(h.animMoods)) for (const a of m.anims) if (a.name === 'pose') a.alt = [{ delay: [5000, 30000], vs: { pose: ['straight'] } }];          // it stands straight: the other standing poses shift the hips and the head out of the picture
   h.renderer.toneMapping = NeutralToneMapping;          // skin tones as they are (ACES shifts them)
-  const pm = new PMREMGenerator(h.renderer); h.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; h.scene.environmentIntensity = 0.6; pm.dispose();          // soft light from all around
+  h.scene.environmentIntensity = 0.6;          // TalkingHead's own room light, softer
   return h;
 }
 async function clip(key) { if (S.clips[key]) return S.clips[key]; status('Loading the audio…'); return (S.clips[key] = await S.ctx.decodeAudioData(await (await fetch(key)).arrayBuffer())); }
@@ -71,7 +70,7 @@ async function init() {
   const progress = (t, f) => { $('load-text').textContent = t; if (f != null) $('bar').style.width = Math.min(100, 100 * f) + '%'; };
   progress('Loading the avatars…', 0);
   S.heads = [head($('ours')), head($('theirs'))];
-  const got = [0, 0]; await Promise.all(S.heads.map((h, i) => h.showAvatar({ url: AVATAR, body: 'F', avatarMood: 'neutral' }, e => { if (e.lengthComputable) { got[i] = e.loaded / e.total; progress('Loading the avatars…', (got[0] + got[1]) / 4); } })));
+  const got = [0, 0]; await Promise.all(S.heads.map((h, i) => h.showAvatar({ url: AVATAR, body: 'F', avatarMood: 'neutral' }, e => { if (e.lengthComputable) { got[i] = e.loaded / e.total; progress('Loading the avatars…', (got[0] + got[1]) / 4); } }).then(() => h.setPoseFromTemplate(h.poseTemplates.straight, 1))));          // straight from the start (TalkingHead starts each avatar in its side pose)
   progress('Downloading the model…', 0.5);
   S.lip = await LipSyncNode.create(S.ctx, { model: 'tiny', base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
     onprogress: m => { if (m.model === 'tiny' && !S.ready) { const total = m.total || MODELS.tiny; progress(`Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`, 0.5 + 0.4 * m.bytes / total); } },
