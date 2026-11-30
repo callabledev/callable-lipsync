@@ -22,5 +22,6 @@ for (const c of [{ model: 'tiny', ahead: 0.16, rate: 48000 }, { model: 'tiny', a
   if (!judge(r) && r.restarts > (c.other ? 1 : 0)) { console.log('retry', JSON.stringify(r)); r = await page.evaluate((c) => window.run(c), c); }
   const ok = judge(r); console.log(ok ? 'ok  ' : 'FAIL', JSON.stringify(r)); if (!ok) bad++;
 }
+{ const r = await page.evaluate(() => window.restart()); const ok = r.framesBefore > 10 && Math.abs(r.delayTime - r.delay) < 1e-3 && r.framesAfter < r.framesBefore; console.log(ok ? 'ok  ' : 'FAIL', 'start() with a new ahead:', JSON.stringify(r)); if (!ok) bad++; }
 for (const w of ['missing.js', 'throwing-worker.js']) { const r = await page.evaluate((w) => window.broken(w), w); const ok = r.startsWith('rejected'); console.log(ok ? 'ok  ' : 'FAIL', `a worker that does not start (${w}):`, r); if (!ok) bad++; }
 await browser.close(); process.exit(bad ? 1 : 0);

@@ -15,11 +15,11 @@ if out.exists():
     shutil.rmtree(out)
 shutil.copytree(root / "examples" / "browser", out, ignore=shutil.ignore_patterns("README.md", "_*"))
 shutil.copytree(root / "models", out / "models")
-for name in ("engine.js", "arkit.js", "index.js"):          # the package's modules, beside the page
+for name in ("engine.js", "arkit.js", "index.js", "web.js", "web-inline.js"):          # the package's modules, beside the page
     shutil.copy(root / "js" / name, out / name)
 shutil.copytree(root / "files", out / "files")
-for name, swaps in {"app.js": [("'../../models/tiny/'", "'./models/tiny/'"), ("'../../models/nano/'", "'./models/nano/'"), ("'../../models/arkit/'", "'./models/arkit/'"), ("'../../js/arkit.js'", "'./arkit.js'")], "worker.js": [("'../../js/engine.js'", "'./engine.js'")],
-                    "index.js": [("`../models/${model}/`", "`./models/${model}/`")]}.items():
+for name, swaps in {"app.js": [("'../../models/'", "'./models/'"), ("'../../js/web.js'", "'./web.js'")],
+                    "index.js": [("`../models/${model}/`", "`./models/${model}/`")], "web-inline.js": [("`../models/${model}/`", "`./models/${model}/`")]}.items():          # the Node-only path, also in the bundled worker
     text = (out / name).read_text()
     for a, b in swaps:
         assert a in text, (name, a)

@@ -1,84 +1,101 @@
-// The demo: a conversation's audio goes to the engine at the pace it plays, a little ahead of the speakers
-// (the audio the model is allowed to hear in advance); the frames that come back drive both faces.
-import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Arkit } from '../../js/arkit.js'; import { Face2D } from './face2d.js';
-const $ = id => document.getElementById(id), FPS = 25, SR = 16000;
-// audio ahead of a frame -> engine settings; `ready`: frames after a frame's own start until it can be computed
-// the two models. nano: face, jaw and head rotation only, always 0.16 s of audio ahead
-const MODELS = { tiny: { base: '../../models/tiny/', rest: 'assets/rest.json', total: 17.7e6 }, nano: { base: '../../models/nano/', rest: 'assets/rest_nano.json', total: 2.5e6, mode: { known: 0, wait: 4, ready: 5 } } };
-const MODES = { '0.64': { known: 12, wait: 4, ready: 16 }, '0.48': { known: 8, wait: 4, ready: 12 }, '0.32': { known: 4, wait: 4, ready: 8 }, '0.16': { known: 0, wait: 4, ready: 5 }, '0.08': { known: -2, wait: 2, ready: 3 }, '0': { known: -4, wait: 0, ready: 1 } };
+// The demo: the package's LipSyncNode on a recorded conversation, your own audio file or your microphone. The
+// conversation plays a little late (the audio the model hears before a frame is due); the frames drive both faces.
+import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js';
+const $ = id => document.getElementById(id);
+// the two models (nano: face, jaw and head rotation only, always 0.16 s of audio ahead); the folder with them
+let ad = null;          // the 2D face's data
+const MODELS = { tiny: { rest: 'assets/rest.json', total: 17.7e6 }, nano: { rest: 'assets/rest_nano.json', total: 2.5e6 } }, BASE = new URL('../../models/', import.meta.url).href;
 const BARS = ['jawOpen', 'mouthFunnel', 'mouthPucker', 'mouthClose', 'mouthSmileLeft', 'mouthSmileRight', 'mouthLowerDownLeft', 'mouthUpperUpLeft', 'mouthStretchLeft', 'browInnerUp', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookInLeft', 'eyeLookOutLeft', 'eyeLookUpLeft', 'eyeLookDownLeft'];
-const S = { ctx: null, clips: {}, stream: 0, frames: [], playing: false, t0: 0, delay: 0, sent: 0, x: null, src: null, timer: null, late: 0, lateSeen: -1, ms: 0, n: 0, last: null, cur: new Float32Array(118), fx: new Float32Array(118), gain: 1, rest: null, tick: 0, ready: false, model: 'tiny', loaded: {} };
-const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-let flame, view, solver, face, bars = [], solvers = {}, rests = {}, eyes = null, keep = null; const wg = new Float32Array(51);
-function use(model) {          // switch to a loaded model: its resting face (what the ARKit weights and the expressiveness gain are measured from) and what the page says about it
-  const L = S.loaded[model], nano = model === 'nano'; S.model = model; S.ready = true; solver = solvers[model]; S.rest = rests[model]; flame.setRest(S.rest, eyes); if (!S.playing) S.cur.set(S.rest);
-  $('loading').hidden = true; $('play').disabled = false; $('model').value = model; $('ahead').disabled = nano; $('s-size').textContent = `${model}: ${(L.weights / 1e6).toFixed(1)}M, ${(L.bytes / 1e6).toFixed(1)} MB`; $('s-load').textContent = (L.ms / 1000).toFixed(1) + ' s';
-  $('note').textContent = nano ? 'nano moves the face, the jaw and the head. It has no blinks, eye or body motion, always uses 0.16 s of audio ahead, and gives the same motion on every run.' : 'Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.';
-  if (S.playing || S.resume) { S.resume = false; start(); } else status('Ready. Press play (sound on).');          // a first switch stops playback to load the model, then picks it up again
-}
-function pick(model) {          // the model select: load it first if it is not here yet
-  if (S.loaded[model]) return use(model); S.resume = S.playing; stop(); S.ready = false; S.want = model; $('play').disabled = true; $('bar').style.width = '0%'; $('load-size').textContent = (MODELS[model].total / 1e6).toFixed(1) + ' MB, once. It runs on your machine.'; $('load-text').textContent = 'Downloading the model…'; $('loading').hidden = false;
-  worker.postMessage({ type: 'init', model, base: MODELS[model].base, total: MODELS[model].total });
-}
+const S = { ctx: null, lip: null, clips: {}, src: null, late: null, mic: null, micNode: null, t: 0, end: 0, playing: false, model: 'tiny', want: null, cur: new Float32Array(118), fx: new Float32Array(118), gain: 1, rest: null, tick: 0 };
+let flame, view, face, bars = [], rests = {}, eyes = null, keep = null; const wg = new Float32Array(51), cw = new Float32Array(51);          // cw: the weights on show
 
 function status(t) { $('status').textContent = t; }
-worker.onmessage = e => {
-  const m = e.data;
-  if (m.type === 'progress') { $('bar').style.width = Math.min(100, 100 * m.bytes / m.total) + '%'; $('load-text').textContent = m.bytes >= m.total ? 'Starting the model…' : `Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(m.total / 1e6).toFixed(1)} MB`; }
-  else if (m.type === 'ready') { if (!m.again) S.loaded[m.model] = { bytes: m.bytes, ms: m.ms, weights: m.meta.weights }; if (m.model === S.want) use(m.model); }
-  else if (m.type === 'frames' && m.stream === S.stream) { for (let i = 0; i < m.count; i++) S.frames[m.first + i] = m.data.subarray(i * 118, (i + 1) * 118); if (m.count) { S.ms += m.ms; S.n += m.count; } }
-  else if (m.type === 'error') { status('Error: ' + m.message); console.error(m.message); }
-};
-
+function busy(on) { for (const id of ['play', 'mic']) $(id).disabled = on; }
+async function load(model) {          // the model, with the download's progress over the faces
+  const L = S.lip.models[model]; if (L) { if (S.loading) { S.loading = null; $('loading').hidden = true; busy(false); } return L; }          // a download still running for another model no longer holds the page
+  $('bar').style.width = '0%'; $('load-size').textContent = (MODELS[model].total / 1e6).toFixed(1) + ' MB, once. It runs on your machine.'; $('load-text').textContent = 'Downloading the model…'; $('loading').hidden = false; busy(true); S.loading = model;
+  try { return await S.lip.load(model); } finally { if (S.loading === model) { S.loading = null; $('loading').hidden = true; busy(false); } }
+}
+function shown(model) {          // what the page says about the model on show
+  const L = S.lip.models[model], nano = model === 'nano'; S.model = model; S.rest = rests[model]; flame.setRest(S.rest, eyes); if (!S.playing) { S.cur.set(S.rest); cw.fill(0); }
+  $('model').value = model; $('ahead').disabled = nano; $('s-size').textContent = `${model}: ${(L.weights / 1e6).toFixed(1)}M, ${(L.bytes / 1e6).toFixed(1)} MB`; $('s-load').textContent = (L.ms / 1000).toFixed(1) + ' s';
+  $('note').textContent = nano ? 'nano moves the face, the jaw and the head. It has no blinks, eye or body motion, always uses 0.16 s of audio ahead, and gives the same motion on every run.' : 'Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.';
+}
 async function clip(key) {          // decoded audio, cached
   if (S.clips[key]) return S.clips[key]; status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); return (S.clips[key] = await S.ctx.decodeAudioData(b));
 }
-async function to16k(buf, speaker) {          // the channel(s) the avatar speaks, as 16 kHz mono
-  const off = new OfflineAudioContext(1, Math.ceil(buf.duration * SR), SR), mono = off.createBuffer(1, buf.length, buf.sampleRate), d = mono.getChannelData(0), two = buf.numberOfChannels > 1, L = buf.getChannelData(0), R = two ? buf.getChannelData(1) : L;
-  for (let i = 0; i < d.length; i++) d[i] = !two || speaker === 'both' ? (L[i] + R[i]) / 2 : speaker === 'a' ? L[i] : R[i];
-  const src = off.createBufferSource(); src.buffer = mono; src.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0);
+let gen = 0;          // which press of a button is current: setup that a later press replaced stops where it is
+function stop(text) {
+  gen++; S.playing = false; S.want = null; if (S.src) { try { S.src.stop(); } catch (e) { /* not started */ } S.src.disconnect(); S.src = null; } if (S.late) { S.late.disconnect(); S.late = null; } if (S.split) { S.split.disconnect(); S.split = null; } if (S.micNode) { S.micNode.disconnect(); S.micNode = null; } if (S.mic) { S.mic.getTracks().forEach(t => t.stop()); S.mic = null; }
+  if (S.lip) S.lip.stop(); $('play').innerHTML = '▶&nbsp; Play'; $('play').classList.remove('on'); $('mic').innerHTML = '🎤&nbsp; Microphone'; $('mic').classList.remove('on'); if (text) status(text);
 }
-function stop() {
-  S.playing = false; clearInterval(S.timer); if (S.src) { try { S.src.stop(); } catch (e) {} S.src = null; } $('play').innerHTML = '▶&nbsp; Play'; $('play').classList.remove('on');
+async function audio() { S.ctx = S.ctx || new AudioContext(); await S.ctx.resume(); return S.ctx; }
+async function begin(playback, g, ahead) {          // a new stream on the model and the lookahead chosen; false if a later press replaced it
+  const model = $('model').value; try { await load(model); } catch (e) { if (g !== gen) return false; throw e; } if (g !== gen) return false; shown(model);
+  if (!await S.lip.start({ model, ahead, expressiveness: +$('guide').value, playback, seed: null }) || g !== gen) return false;
+  const L = S.lip; $('s-ahead').textContent = (model === 'nano' ? 0.16 : ahead).toFixed(2) + ' s' + (playback ? '' : ' (microphone)'); $('s-delay-label').textContent = playback ? 'Playback delayed by' : 'Face behind your voice'; $('s-delay').textContent = `${Math.round(L.delay * 1000)} ms`; return true;
 }
-async function start() {
-  if (!S.ready) return; stop(); S.ctx = S.ctx || new AudioContext(); await S.ctx.resume();
-  const key = S.own ? 'own' : $('clip').value, buf = S.own || await clip(key), speaker = $('speaker').value, nano = S.model === 'nano', mode = MODELS[S.model].mode || MODES[$('ahead').value]; S.x = await to16k(buf, speaker);
-  S.stream++; S.frames = []; S.late = 0; S.lateSeen = -1; S.ms = 0; S.n = 0; S.last = null; S.sent = 0; S.dur = buf.duration; S.mode = mode;
-  worker.postMessage({ type: 'reset', stream: S.stream, model: S.model, options: { known: mode.known, wait: mode.wait, guide: +$('guide').value, smooth: 0.75, seed: (Math.random() * 2 ** 31) | 0 } });
-  S.delay = (mode.ready + 1) / FPS + 0.06;          // + one frame to blend towards the next one, + room for the computation and the timer
-  S.t0 = S.ctx.currentTime + 0.05; const src = S.ctx.createBufferSource(); src.buffer = buf; src.connect(S.ctx.destination); src.start(S.t0 + S.delay); S.src = src; S.playing = true; $('play').innerHTML = '■&nbsp; Stop'; $('play').classList.add('on');
-  $('s-ahead').textContent = (nano ? 0.16 : +$('ahead').value).toFixed(2) + ' s'; $('s-delay').textContent = `${Math.round(S.delay * 1000)} ms (${mode.ready * 40} + 40 blend + 60 margin)`;
-  const total = S.x.length + (mode.ready + 12) * 640;
-  S.timer = setInterval(() => {          // the stream: only the audio that would have arrived by now
-    const upto = Math.min(total, Math.floor((S.ctx.currentTime - S.t0) * SR)); if (upto <= S.sent) return; const c = new Float32Array(upto - S.sent), a = Math.min(S.sent, S.x.length), b = Math.min(upto, S.x.length); if (b > a) c.set(S.x.subarray(a, b), a - S.sent);
-    S.sent = upto; worker.postMessage({ type: 'audio', stream: S.stream, samples: c }, [c.buffer]);
-  }, 20);
-  status(S.own ? 'Playing your audio.' : 'Playing.');
+async function play() {
+  stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
+  try { buf = S.own || await clip($('clip').value); } catch (e) { if (g !== gen) return; throw e; }          // a clip that failed after a later press: that press goes on
+  if (g !== gen || !await begin(true, g, +$('ahead').value)) return; const L = S.lip;
+  const src = ctx.createBufferSource(); src.buffer = buf; S.src = src;
+  if (speaker === 'both' || buf.numberOfChannels < 2) src.connect(L.input);          // the model hears the speaker the avatar voices; you hear both, as late as the model's frames
+  else { S.split = ctx.createChannelSplitter(2); src.connect(S.split); S.split.connect(L.input, speaker === 'a' ? 0 : 1); }
+  S.late = ctx.createDelay(2); S.late.delayTime.value = L.delay; src.connect(S.late); S.late.connect(ctx.destination);
+  const t = ctx.currentTime + 0.05; src.start(t); S.t = t + L.delay; S.end = S.t + buf.duration; S.playing = 'clip';
+  $('play').innerHTML = '■&nbsp; Stop'; $('play').classList.add('on'); status(S.own ? 'Playing your audio.' : 'Playing.');
+}
+async function mic() {
+  stop(); S.want = 'mic'; const g = gen, ctx = await audio(); let m;
+  try { m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { if (g === gen) { S.want = null; status('No microphone: ' + e.message); } return; }
+  if (g !== gen) { m.getTracks().forEach(t => t.stop()); return; } S.mic = m; m.getAudioTracks()[0].onended = () => { if (g === gen) stop('The microphone stopped (unplugged, or its permission was taken back).'); };
+  if (!await begin(false, g, 0)) return; S.micNode = ctx.createMediaStreamSource(S.mic); S.micNode.connect(S.lip.input); S.playing = 'mic';
+  $('mic').innerHTML = '■&nbsp; Stop'; $('mic').classList.add('on'); status('Listening to your microphone. Nothing is recorded or sent anywhere.');
 }
 function loop() {
-  requestAnimationFrame(loop); if (!flame) return; const f = S.cur;
-  if (S.playing) {
-    const tp = S.ctx.currentTime - (S.ctx.outputLatency || 0) - (S.t0 + S.delay); if (tp > S.dur + 0.3) { stop(); status(S.model === 'nano' ? 'Finished.' : 'Finished. Press play to run it again: the head, eyes and blinks are drawn anew every time.'); }
-    const u = Math.max(0, tp * FPS), i = Math.floor(u), a = S.frames[i], b = S.frames[i + 1];
-    if (a) { const w = b ? u - i : 0; if (b) for (let k = 0; k < 118; k++) f[k] = a[k] + w * (b[k] - a[k]); else f.set(a); S.last = a; } else if (tp > 0 && i < S.dur * FPS - 1) { if (i > S.lateSeen) { S.late++; S.lateSeen = i; } if (S.last) f.set(S.last); }
-    if (++S.tick % 15 === 0 && S.n) { const ms = S.ms / S.n; $('s-ms').textContent = ms.toFixed(1) + ' ms'; $('s-cpu').textContent = (100 * ms / 40).toFixed(0) + ' %'; $('s-rt').textContent = (40 / ms).toFixed(1) + '×'; $('s-late').textContent = S.late; $('s-time').textContent = Math.max(0, tp).toFixed(1) + ' / ' + S.dur.toFixed(0) + ' s'; }
+  requestAnimationFrame(loop); if (!flame) return; const L = S.lip, f = S.cur; let w = cw;
+  if (S.playing && L) {
+    if (S.playing === 'clip' && L.now() > S.end + 0.3) stop(S.model === 'nano' ? 'Finished.' : 'Finished. Press play to run it again: the head, eyes and blinks are drawn anew every time.');
+    const x = L.frame(), y = L.weights(); if (x) f.set(x); if (y) cw.set(y);          // null until the new stream's own frames: until then the face rests
+    if (++S.tick % 15 === 0 && L.stats.frames) { const ms = L.stats.ms / L.stats.frames; $('s-ms').textContent = ms.toFixed(1) + ' ms'; $('s-cpu').textContent = (100 * ms / 40).toFixed(0) + ' %'; $('s-rt').textContent = (40 / ms).toFixed(1) + '×'; $('s-late').textContent = L.stats.late; $('s-time').textContent = S.playing === 'mic' ? 'live' : Math.max(0, L.now() - S.t).toFixed(1) + ' / ' + (S.end - S.t).toFixed(0) + ' s'; }
   }
   // expressiveness, applied to the frame on show (so the slider acts at once): the face's shape, the jaw and the head's and chest's motion go `gain` times as far from rest; the eyes' aim and the blinks stay as they are
   const g = S.gain, x = S.fx; x.set(f); if (g !== 1) { for (const k of [100, 101, 102, 106, 107, 108, 115, 116, 117]) x[k] = g * f[k]; for (const k of [103, 104, 105]) x[k] = S.rest[k] + g * (f[k] - S.rest[k]); }
-  flame.blend(x, g); view.draw(x); let w = solver.convert(f);          // the package's converter, on the frame as the model gave it
+  flame.blend(x, g); view.draw(x);
+  if (!face && !S.noFace && L && L.names) { try { face2d(); } catch (e) { S.noFace = true; status('The 2D face is off: ' + e.message); } }          // it joins once the ARKit shape names are in
+  if (!face) return;
   if (g !== 1) { for (let k = 0; k < 51; k++) wg[k] = keep[k] ? w[k] : Math.min(1, g * w[k]); w = wg; }          // expressiveness on the weights too: every shape goes g times as far, except the eyes' (blinks, lids and aim)
   face.draw(w, x);
   if (S.tick % 3 === 0 || !S.playing) bars.forEach(([el, k]) => { el.style.width = (100 * w[k]).toFixed(0) + '%'; });
 }
 async function init() {
-  status(''); $('load-text').textContent = 'Loading the face meshes…'; const [fd, ad] = await Promise.all([loadBin('assets/', 'flame'), loadBin('assets/', 'arkit')]); for (const k of ['nano', 'tiny']) rests[k] = new Float32Array(await (await fetch(MODELS[k].rest)).json()); const rest = rests.tiny;
-  flame = new Flame(fd); view = FlameView($('flame'), flame); $('renderer').textContent = view.kind === 'WebGL' ? '3D mesh' : '3D mesh, drawn without WebGL (none in this browser)'; for (const k of ['nano', 'tiny']) solvers[k] = await Arkit.load({ model: k, base: new URL('../../models/arkit/', import.meta.url).href }); solver = solvers.tiny; keep = solver.names.map(n => n.startsWith('eye')); S.cur.set(rest); S.rest = rest; { const g = ad.meta.groups, c = n => { const o = [0, 0, 0]; for (let i = 0; i < g[n][1]; i++) for (let k = 0; k < 3; k++) o[k] += ad.pts[3 * (g[n][0] + i) + k] / g[n][1]; return o; }; eyes = [c('eyeL'), c('eyeR')]; flame.setRest(rest, eyes); } face = new Face2D($('face2d'), ad, flame, ad.meta.names, rests.tiny);
-  $('bars').innerHTML = BARS.map(n => `<div class="bar"><span>${n}</span><i><b></b></i></div>`).join(''); bars = [...$('bars').querySelectorAll('b')].map((el, i) => [el, solver.index[BARS[i]]]);
-  S.want = 'tiny'; worker.postMessage({ type: 'init', model: 'tiny', base: MODELS.tiny.base, total: MODELS.tiny.total }); loop(); $('model').onchange = () => pick($('model').value);
-  $('play').onclick = () => (S.playing ? stop() : start().catch(e => { status('Error: ' + e.message); console.error(e); }));
-  for (const id of ['clip', 'speaker', 'ahead']) $(id).onchange = () => { if (id === 'clip') { S.own = null; $('file-name').textContent = ''; } if (S.playing) start(); };
-  $('guide').oninput = () => { const v = +$('guide').value; $('guide-v').textContent = v.toFixed(1); S.gain = v / 2; worker.postMessage({ type: 'set', options: { guide: v } }); };          // at once on the face on show; the head's motion still to be drawn follows the new setting too (it is planned up to a second ahead)
-  $('file').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; S.ctx = S.ctx || new AudioContext(); try { S.own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); $('file-name').textContent = fl.name; $('speaker').value = 'both'; start(); } catch (err) { status('That file could not be decoded as audio.'); } };
+  status(''); $('load-text').textContent = 'Loading the face meshes…'; let fd; [fd, ad] = await Promise.all([loadBin('assets/', 'flame'), loadBin('assets/', 'arkit')]); for (const k of ['nano', 'tiny']) rests[k] = new Float32Array(await (await fetch(MODELS[k].rest)).json());
+  flame = new Flame(fd); view = FlameView($('flame'), flame); $('renderer').textContent = view.kind === 'WebGL' ? '3D mesh' : '3D mesh, drawn without WebGL (none in this browser)';
+  { const g = ad.meta.groups, c = n => { const o = [0, 0, 0]; for (let i = 0; i < g[n][1]; i++) for (let k = 0; k < 3; k++) o[k] += ad.pts[3 * (g[n][0] + i) + k] / g[n][1]; return o; }; eyes = [c('eyeL'), c('eyeR')]; }
+  S.cur.set(rests.tiny); S.rest = rests.tiny; flame.setRest(S.rest, eyes); loop();          // the resting head shows while the model downloads
+  S.ctx = new AudioContext(); S.ctx.suspend();          // resumed by the first press of a button
+  S.lip = await LipSyncNode.create(S.ctx, { model: 'tiny', start: false, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
+    onprogress: m => { if (S.loading && m.model !== S.loading) return; const total = m.total || MODELS[m.model].total; $('bar').style.width = Math.min(100, 100 * m.bytes / total) + '%'; $('load-text').textContent = m.bytes >= total ? 'Starting the model…' : `Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; },
+    onwarning: e => { S.warned = true; status(e.message.includes('ARKit') ? 'The 2D face could not load its shapes (the 3D head works): ' + e.message : e.message); console.warn(e); } });
+  S.lip.onerror = e => { stop(); status('Error: ' + e.message); console.error(e); };
+  shown('tiny');
+  const fail = e => { stop(); status('Error: ' + e.message); console.error(e); };
+  $('play').onclick = () => (S.playing === 'clip' ? stop('Stopped.') : play().catch(fail));
+  $('mic').onclick = () => (S.playing === 'mic' ? stop('Stopped.') : mic().catch(fail));
+  $('model').onchange = () => {          // restart what is playing (or about to) on the new model; while idle, load it (a load that a later choice replaced is forgotten)
+    const was = S.playing || S.want, m = $('model').value; stop();
+    if (was === 'mic') mic().catch(fail); else if (was) play().catch(fail);
+    else { const g = gen; load(m).then(() => { if (g === gen) shown(m); }, (e) => { if (g === gen) fail(e); }); }
+  };
+  for (const id of ['clip', 'speaker', 'ahead']) $(id).onchange = () => { if (id === 'clip') { S.own = null; $('file-name').textContent = ''; } if (S.playing === 'clip' || S.want === 'clip') play().catch(fail); };          // the microphone always runs with no audio ahead
+  $('guide').oninput = () => { const v = +$('guide').value; $('guide-v').textContent = v.toFixed(1); S.gain = v / 2; S.lip.set({ expressiveness: v }); };          // at once on the face on show; the head's motion still to be drawn follows the new setting too (it is planned up to a second ahead)
+  $('file').onchange = async e => { const fl = e.target.files[0], g = gen; e.target.value = ''; if (!fl) return; try { await audio(); const own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); if (g !== gen) return; S.own = own; $('file-name').textContent = fl.name; $('speaker').value = 'both'; play().catch(fail); } catch (err) { if (g === gen) status('That file could not be decoded as audio.'); } };          // cleared, so the same file can be picked again
+  $('loading').hidden = true; busy(false); $('file').disabled = false; if (!S.warned) status('Ready. Press play (sound on), or talk into your microphone.');          // the buttons work only now, with everything above in place
 }
-init().catch(e => { status('Error: ' + e.message); console.error(e); });
+function face2d() {          // the 2D face and the weight bars, once the ARKit shape names are known (with the model, or later if its files came late)
+  if (S.lip.names.join() !== ad.meta.names.join()) throw new Error('the 2D face and the ARKit converter list the shapes in different orders');
+  keep = S.lip.names.map(n => n.startsWith('eye')); face = new Face2D($('face2d'), ad, flame, S.lip.names, rests.tiny);
+  $('bars').innerHTML = BARS.map(n => `<div class="bar"><span>${n}</span><i><b></b></i></div>`).join(''); bars = [...$('bars').querySelectorAll('b')].map((el, i) => [el, S.lip.names.indexOf(BARS[i])]);
+}
+init().catch(e => { $('loading').hidden = true; status('Error: ' + e.message); console.error(e); });
