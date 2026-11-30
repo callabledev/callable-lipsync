@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8">
+<title>driveTalkingHead test</title>
+<!-- Run by tests/browser/run.mjs: a TalkingHead avatar (from the jsDelivr CDN) speaking through LipSyncNode and driveTalkingHead:
+     the jaw follows the speech, nano leaves eyes and body to TalkingHead, a new avatar is picked up, release gives it all back. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/", "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8.2/modules/talkinghead.mjs" } }</script>
+<div id="a" style="width:400px;height:400px"></div>
+<script type="module">
+import { TalkingHead } from 'talkinghead';
+import { LipSyncNode } from '../../js/web.js';
+import { driveTalkingHead } from '../../js/talkinghead.js';
+window.run = async () => {
+  const out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ctx = new AudioContext(); await ctx.resume();
+  const head = new TalkingHead(document.getElementById('a'), { audioCtx: ctx, lipsyncModules: [], cameraView: 'head' }); await head.showAvatar({ url: '../../examples/browser/assets/avatar.glb', body: 'F' });
+  const lip = await LipSyncNode.create(ctx, { base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
+  const release = driveTalkingHead(head, lip);
+  const buf = await head.audioCtx.decodeAudioData(await (await fetch('../../examples/browser/audio/talk_997.mp3')).arrayBuffer());
+  head.speakAudio({ audio: buf }, { isRaw: true }); await wait(4000);
+  out.framesTiny = lip.stats.frames; out.jawRealtime = head.mtAvatar.jawOpen.realtime; out.blinkRealtimeTiny = head.mtAvatar.eyeBlinkLeft.realtime; out.blinkLimitTiny = head.mtAvatar.eyeBlinkLeft.limit === null; out.eyeContact = head.opt.avatarIdleEyeContact;
+  let maxJaw = 0; for (let i = 0; i < 40; i++) { maxJaw = Math.max(maxJaw, head.mtAvatar.jawOpen.realtime || 0); await wait(25); } out.maxJaw = maxJaw;
+  await lip.start({ model: 'nano' }); await wait(2500);
+  out.blinkRealtimeNano = head.mtAvatar.eyeBlinkLeft.realtime; out.blinkLimitNano = head.mtAvatar.eyeBlinkLeft.limit !== null; out.eyeContactNano = head.opt.avatarIdleEyeContact; out.jawNano = head.mtAvatar.jawOpen.realtime; out.bodyNano = head.mtAvatar.bodyRotateX.realtime;
+  const oldMt = head.mtAvatar; await head.showAvatar({ url: '../../examples/browser/assets/avatar.glb', body: 'F' }); await wait(1500);
+  out.newAvatar = head.mtAvatar !== oldMt; out.jawNewAvatar = head.mtAvatar.jawOpen.realtime;
+  release(); await wait(200);
+  out.afterRelease = { jaw: head.mtAvatar.jawOpen.realtime, blink: head.mtAvatar.eyeBlinkLeft.realtime, eyeContact: head.opt.avatarIdleEyeContact, update: head.opt.update };
+  const lip2 = await LipSyncNode.create(ctx, { base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
+  const release2 = driveTalkingHead(head, lip2); await wait(300); lip2.dispose(); await wait(300);          // a disposed node: TalkingHead's audio goes back once, then stays
+  let churn = 0; const g = head.audioSpeechGainNode, dis = g.disconnect.bind(g); g.disconnect = (...a) => { churn++; return dis(...a); };
+  await wait(500); g.disconnect = dis; release2(); out.churnAfterDispose = churn;
+  return out;
+};
+window.ready = true;
+</script>
