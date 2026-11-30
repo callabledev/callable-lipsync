@@ -53,7 +53,7 @@
       <tr><th>Model</th><td id="s-size">–</td><th>Start-up</th><td id="s-load">–</td><th>Position</th><td id="s-time">–</td></tr>
     </tbody></table>
     <details><summary>ARKit weights</summary><div id="bars" class="bars"></div></details>
-    <p class="caption">This runs on your machine. The page downloads the model, feeds it the audio at the pace it plays, and draws the frames that come back. The avatar voices one speaker and stays quiet for the other. Press <b>Microphone</b> and it follows your own voice instead (nothing is recorded or sent anywhere). <span id="note">Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.</span> On a full 3D avatar, side by side with HeadAudio: <a href="avatar.html">the avatar page</a>.</p>
+    <p class="caption">This runs on your machine. The page downloads the model, feeds it the audio at the pace it plays, and draws the frames that come back. The avatar voices one speaker and stays quiet for the other. Press <b>Microphone</b> and it follows your own voice instead (nothing is recorded or sent anywhere). <span id="note">Head, eyes and blinks are sampled, so every run moves a little differently; the lips do not change between runs.</span> Side by side with HeadAudio, on two TalkingHead avatars: <a href="avatar.html">callable-lipsync vs HeadAudio</a>.</p>
   </div>
 </section>
 
@@ -168,7 +168,7 @@ function draw() {
 }
 requestAnimationFrame(draw);</code></pre>
     <div class="text">
-      <p>For a <a href="https://github.com/met4citizen/TalkingHead">TalkingHead</a> avatar, <code>driveTalkingHead(head, lip)</code> from <code>callable-lipsync/talkinghead</code> does the rest: see <a href="avatar.html">the avatar page</a>. Without Web Audio (in a worker, or in Node, where you leave <code>base</code> out), feed the model samples yourself:</p>
+      <p>For a <a href="https://github.com/met4citizen/TalkingHead">TalkingHead</a> avatar, <code>driveTalkingHead(head, lip)</code> from <code>callable-lipsync/talkinghead</code> does the rest: see <a href="avatar.html">callable-lipsync vs HeadAudio</a>. Without Web Audio (in a worker, or in Node, where you leave <code>base</code> out), feed the model samples yourself:</p>
     </div>
 <pre><code>npm install callable-lipsync onnxruntime-web
 
