@@ -29,7 +29,7 @@ A recorded two-person conversation. The avatar voices one speaker and listens to
 
 <br/>
 
-| [Demo](https://research.callable.com.ai/lipsync/) | [On a 3D avatar, next to HeadAudio](https://research.callable.com.ai/lipsync/avatar.html) |
+| [Demo](https://research.callable.com.ai/lipsync/) | [Next to HeadAudio, on TalkingHead avatars](https://research.callable.com.ai/lipsync/avatar.html) |
 |:---:|:---:|
 | [<img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/page-demo.jpg" width="260" />](https://research.callable.com.ai/lipsync/) | [<img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/page-avatar.jpg" width="260" />](https://research.callable.com.ai/lipsync/avatar.html) |
 | A FLAME head and a 2D ARKit face on a recorded conversation, your own audio file or your microphone | Two [TalkingHead](https://github.com/met4citizen/TalkingHead) avatars on the same voice: callable-lipsync and [HeadAudio](https://github.com/met4citizen/HeadAudio) |
@@ -362,7 +362,7 @@ requestAnimationFrame(draw);
 <br/>
 
 - [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, your own audio or your microphone, a 3D head and a 2D face
-- [On a 3D avatar](https://research.callable.com.ai/lipsync/avatar.html), next to HeadAudio
+- [Next to HeadAudio](https://research.callable.com.ai/lipsync/avatar.html), on two TalkingHead avatars
 - [The browser node](https://github.com/callabledev/callable-lipsync/blob/main/js/web.js) and [the TalkingHead adapter](https://github.com/callabledev/callable-lipsync/blob/main/js/talkinghead.js)
 - The ARKit converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/arkit.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/arkit.py)
 - [Python example](https://github.com/callabledev/callable-lipsync/blob/main/examples/python/wav_to_frames.py) and [Node example](https://github.com/callabledev/callable-lipsync/blob/main/examples/node/wav_to_frames.mjs)
