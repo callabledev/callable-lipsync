@@ -83,7 +83,7 @@ async function init() {
     const was = S.playing || S.want; if (was === 'clip') play().catch(fail); else if (was === 'mic' && id === 'model') mic().catch(fail);
     else if (id === 'model') { stop(); const g = gen; model(g, true).then((ok) => { if (ok) status('Ready.'); }, (e) => { if (g === gen) fail(e); }); }          // idle: the left avatar listens with the new model
   };
-  $('file').onchange = async e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; try { await S.ctx.resume(); S.own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); $('file-name').textContent = fl.name; $('speaker').value = 'both'; $('clip').value = ''; play().catch(fail); } catch (err) { status('That file could not be decoded as audio.'); } };
+  $('file').onchange = async e => { const fl = e.target.files[0], g = gen; e.target.value = ''; if (!fl) return; try { await S.ctx.resume(); const own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); if (g !== gen) return; S.own = own; $('file-name').textContent = fl.name; $('speaker').value = 'both'; $('clip').value = ''; play().catch(fail); } catch (err) { if (g === gen) status('That file could not be decoded as audio.'); } };
   S.ready = true; $('loading').hidden = true; busy(false); $('file').disabled = false; status('Ready. Press play (sound on), or talk into your microphone.');
   watch();
 }
