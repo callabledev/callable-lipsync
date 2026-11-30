@@ -4,6 +4,8 @@
 // upper end of the 50-100 ms its README recommends. Between clips the left avatar's model runs on silence, so it
 // keeps blinking, looking and moving like someone listening; the right one has TalkingHead's own idle motion.
 import { TalkingHead } from 'talkinghead';
+import { PMREMGenerator, NeutralToneMapping } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LipSyncNode } from '../../js/web.js';
 import { driveTalkingHead } from '../../js/talkinghead.js';
 const $ = id => document.getElementById(id), HA = 'https://cdn.jsdelivr.net/npm/@met4citizen/headaudio@1.1.0/dist/', HA_LEAD = 0.1, AVATAR = 'assets/avatar.glb';
@@ -13,8 +15,13 @@ let gen = 0, loads = 0;          // gen: which press of a button is current (set
 
 function status(t) { $('status').textContent = t; }
 function busy(on) { for (const id of ['play', 'mic']) $(id).disabled = on; }
+const LIGHT = { lightAmbientIntensity: 0.6, lightDirectColor: 0xfff0e0, lightDirectIntensity: 2.2, lightDirectPhi: 0.7, lightDirectTheta: 0.4 };          // a soft warm key light (TalkingHead's default, a strong bluish one, washes this avatar's skin out)
 function head(el) {          // a TalkingHead with the avatar, no lip sync of its own
-  return new TalkingHead(el, { audioCtx: S.ctx, lipsyncModules: [], cameraView: 'head', cameraRotateEnable: true, avatarMood: 'neutral', modelFPS: 60 });
+  const h = new TalkingHead(el, { audioCtx: S.ctx, lipsyncModules: [], cameraView: 'head', cameraRotateEnable: true, avatarMood: 'neutral', modelFPS: 60, ...LIGHT });
+  for (const m of Object.values(h.animMoods)) for (const a of m.anims) if (a.name === 'pose') a.alt = [{ delay: [5000, 30000], vs: { pose: ['straight'] } }];          // it stands straight: the other standing poses shift the hips and the head out of the picture
+  h.renderer.toneMapping = NeutralToneMapping;          // skin tones as they are (ACES shifts them)
+  const pm = new PMREMGenerator(h.renderer); h.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; h.scene.environmentIntensity = 0.6; pm.dispose();          // soft light from all around
+  return h;
 }
 async function clip(key) { if (S.clips[key]) return S.clips[key]; status('Loading the audio…'); return (S.clips[key] = await S.ctx.decodeAudioData(await (await fetch(key)).arrayBuffer())); }
 function stop(text) {
@@ -70,7 +77,7 @@ async function init() {
     onprogress: m => { if (m.model === 'tiny' && !S.ready) { const total = m.total || MODELS.tiny; progress(`Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`, 0.5 + 0.4 * m.bytes / total); } },
     onwarning: e => { status(e.message); console.warn(e); } });          // its stream runs from the first press on, on silence between clips
   S.lip.onerror = e => { stop(); status('Error: ' + e.message); console.error(e); };
-  driveTalkingHead(S.heads[0], S.lip, { audio: false });          // the page feeds the node itself
+  driveTalkingHead(S.heads[0], S.lip, { audio: false, shapes: { cheekPuff: 0.3 } });          // the page feeds the node itself; this avatar's cheekPuff is a full balloon, so a third of it
   progress('Loading HeadAudio…', 0.95);
   await S.ctx.audioWorklet.addModule(HA + 'headworklet.min.mjs'); const { HeadAudio } = await import(HA + 'headaudio.min.mjs');
   S.ha = new HeadAudio(S.ctx); await S.ha.loadModel(HA + 'model-en-mixed.bin');          // its defaults, as in its README

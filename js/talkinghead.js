@@ -26,9 +26,10 @@
 
 // TalkingHead's head and body turns, from the frame's neck and chest rotations (radians; small, so axis-angle = Euler)
 const HEAD = [['headRotateX', 106], ['headRotateY', 107], ['headRotateZ', 108]], BODY = [['bodyRotateX', 100], ['bodyRotateY', 101], ['bodyRotateZ', 102]];
-// TalkingHead turns the spine by a share of bodyRotate (x: 1/2 + 1/8 + 1/24, y: 1/2 + 1/2 + 1/4, z: 1/12 + 1/12 + 1/24) and the
-// head bone by headRotate + bodyRotate. So bodyRotate = chest / share turns the torso as the model's chest, and
-// headRotate = neck - chest / share leaves the head bone the model's neck: the head lands at chest + neck, as in the model.
+// TalkingHead turns the spine by a share of bodyRotate (x: 1/2 + 1/8 + 1/24, y: 1/2 + 1/2 + 1/4, z: 1/12 + 1/12 + 1/24), from
+// the hips up, and the head bone by headRotate + bodyRotate. bodyRotate is the model's chest as it is (divided by the share,
+// a sideways lean of the chest became a 5x larger one from the hips that slid the head out of the picture), and
+// headRotate = chest + neck - (1 + share) * bodyRotate turns the head to chest + neck, as in the model.
 const SHARE = [1 / 2 + 1 / 8 + 1 / 24, 1 / 2 + 1 / 2 + 1 / 4, 1 / 12 + 1 / 12 + 1 / 24];
 // its own shapes that would add to ours: the mouth mixes and the visemes always, the eye mixes while the model has the eyes
 const QUIET = ['mouthOpen', 'mouthSmile', 'viseme_sil', 'viseme_PP', 'viseme_FF', 'viseme_TH', 'viseme_DD', 'viseme_kk', 'viseme_CH', 'viseme_SS', 'viseme_nn', 'viseme_RR', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O', 'viseme_U'];
@@ -41,8 +42,9 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // options: audio (default true: route TalkingHead's speech and stream through the node), head (default true: the head and
 // body turns), eyes (default true: blinks and gaze from the model, with tiny; false leaves them to TalkingHead), gain
-// (default 1: how far the face and head move). Returns a function that gives the avatar back to TalkingHead.
-export function driveTalkingHead(head, lip, { audio = true, head: turns = true, eyes = true, gain = 1 } = {}) {
+// (default 1: how far the face and head move), shapes (each blend shape's own gain on top, e.g. { cheekPuff: 0.3 }: rigs
+// differ in how far a shape goes). Returns a function that gives the avatar back to TalkingHead.
+export function driveTalkingHead(head, lip, { audio = true, head: turns = true, eyes = true, gain = 1, shapes = {} } = {}) {
   if (!head || !head.opt) throw new Error('callable-lipsync: driveTalkingHead needs a TalkingHead');          // before showAvatar too: the avatar is picked up when it comes
   if (audio && (head.audioCtx !== lip.ctx || head.opt.audioCtx !== lip.ctx)) throw new Error('callable-lipsync: make one AudioContext and give it to both: new TalkingHead(el, { audioCtx: ctx }) and LipSyncNode.create(ctx) (or pass { audio: false })');
   let mt = null, set = null, names = null, eyesOn = null, active = false, outTo = null, warned = false, bare = false, released = false;
@@ -70,7 +72,7 @@ export function driveTalkingHead(head, lip, { audio = true, head: turns = true, 
   }
   function build() {          // what we set on the avatar now shown
     const get = (list) => list.map((n) => mt[n]).filter(Boolean);
-    set = { shapes: (names || []).map((n, i) => [mt[n], i, isEye(n)]).filter(([m]) => m), quiet: get(QUIET), quietEyes: get(QUIET_EYES),
+    set = { shapes: (names || []).map((n, i) => [mt[n], i, isEye(n), gain * (shapes[n] ?? 1)]).filter(([m]) => m), quiet: get(QUIET), quietEyes: get(QUIET_EYES),
       rot: turns ? [...HEAD, ...BODY].filter(([n]) => mt[n]).map(([n, k]) => [mt[n], k, BODY.some(([b]) => b === n)]) : [] };
   }
   function bind() {          // (again) for the avatar now shown: its morph targets, and the shape names the node knows
@@ -113,14 +115,14 @@ export function driveTalkingHead(head, lip, { audio = true, head: turns = true, 
     if (!w || !f) return;          // a new stream's first frames are on their way: the last pose holds
     if (lip.names && !set.shapes.length && !bare) { bare = true; console.warn('callable-lipsync: this avatar has none of the ARKit blend shapes: only its head turns follow the model'); }
     const nano = lip.model === 'nano'; eyesTo(eyes && !nano);
-    for (const [m, i, eye] of set.shapes) { if (eye && !eyesOn) continue; m.realtime = eye ? w[i] : Math.min(1, gain * w[i]); m.needsUpdate = true; }
+    for (const [m, i, eye, g] of set.shapes) { if (eye && !eyesOn) continue; m.realtime = eye ? w[i] : Math.min(1, g * w[i]); m.needsUpdate = true; }
     for (const m of set.quiet) { m.realtime = 0; m.needsUpdate = true; }
     if (eyesOn) for (const m of set.quietEyes) { m.realtime = 0; m.needsUpdate = true; }
     const withBody = !nano && set.rot.some(([, , body]) => body), clamp = (x) => Math.max(-1, Math.min(1, x));
     for (const [m, k, body] of set.rot) {
       if (body && nano) { if (m.realtime !== null) { m.realtime = null; m.base = 0; m.needsUpdate = true; } continue; }
-      const torso = (i) => clamp(gain * f[100 + i] / SHARE[i]);          // bodyRotate for axis i
-      m.realtime = body ? torso(k - 100) : withBody ? gain * f[k] - torso(k - 106) : gain * f[k]; m.needsUpdate = true;
+      const torso = (i) => clamp(gain * f[100 + i]);          // bodyRotate for axis i
+      m.realtime = body ? torso(k - 100) : withBody ? gain * (f[100 + k - 106] + f[k]) - (1 + SHARE[k - 106]) * torso(k - 106) : gain * f[k]; m.needsUpdate = true;
     }
     active = true;
   };

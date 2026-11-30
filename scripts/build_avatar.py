@@ -2,7 +2,7 @@
 
     python scripts/build_avatar.py mpfb.glb examples/browser/assets/avatar.glb
 
-Same meshes, rig and blend shapes (all 52 ARKit shapes and the 15 Oculus visemes). Smaller: textures at most 1024 px,
+Same meshes, rig and blend shapes (all 52 ARKit shapes and the 15 Oculus visemes); the iris browner, the tongue and gums darker. Smaller: textures at most 1024 px,
 JPEG where opaque (PNG where they have transparency); blend shapes stored sparse (only the vertices they move) and as
 16-bit (positions) and 8-bit (normals, where every change fits) integers (KHR_mesh_quantization). Needs numpy and Pillow.
 """
@@ -116,6 +116,14 @@ for i, v in enumerate(views):          # every other view as it was (images re-e
             old_to_new[i] = put(data, v.get("target"), v.get("byteStride"))
             continue
         im.thumbnail((1024, 1024), Image.LANCZOS)
+        if img.get("name") == "brown_eye":          # MakeHuman's brown iris is nearly red: its hue moves to a warm brown (the sclera, unsaturated, stays)
+            rgba = np.asarray(im.convert("RGBA")).astype(np.float32) / 255
+            hsv = np.asarray(im.convert("RGB").convert("HSV")).astype(np.float32) / 255
+            iris = np.clip((hsv[..., 1] - 0.25) / 0.2, 0, 1)[..., None]
+            hsv2 = hsv.copy(); hsv2[..., 0] = 0.075; hsv2[..., 1] *= 0.75
+            rgb2 = np.asarray(Image.fromarray((hsv2 * 255).round().astype(np.uint8), "HSV").convert("RGB")).astype(np.float32) / 255
+            rgba[..., :3] = rgba[..., :3] * (1 - iris) + rgb2 * iris
+            im = Image.fromarray((rgba * 255).round().astype(np.uint8), "RGBA")
         buf = io.BytesIO()
         if i in data_maps or (im.mode in ("RGBA", "LA", "P") and im.convert("RGBA").getextrema()[3][0] < 255):          # normal and other data maps, and anything with transparency: PNG
             im.convert("RGBA").save(buf, "PNG", optimize=True)
@@ -151,6 +159,10 @@ while len(out) % 4:
 gl["buffers"] = [{"byteLength": len(out)}]
 for e in ("extensionsUsed", "extensionsRequired"):
     gl[e] = sorted(set(gl.get(e, [])) | {"KHR_mesh_quantization"})
+TINT = {"Human.tongue01": [0.55, 0.5, 0.5], "Human.teeth_base": [0.9, 0.88, 0.86]}          # tongue and gums: darker, as in a mouth's shade
+for m in gl["materials"]:
+    if m.get("name") in TINT:
+        m.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = TINT[m["name"]] + [1.0]
 gl["asset"]["copyright"] = "CC0: TalkingHead's mpfb.glb (Blender + MPFB), resized and quantized by callable-lipsync's scripts/build_avatar.py"
 js = json.dumps(gl, separators=(",", ":")).encode()
 js += b" " * (-len(js) % 4)
