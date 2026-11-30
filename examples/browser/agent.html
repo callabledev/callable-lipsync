@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>callable-lipsync: talk to a voice agent</title>
+<meta name="description" content="A Callable voice agent with a 3D face: callable-lipsync animates the avatar from the agent's voice, in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23363636'/%3E%3Cpath d='M9 18c4 5 10 5 14 0' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11.5' cy='12' r='1.8' fill='%23fff'/%3E%3Ccircle cx='20.5' cy='12' r='1.8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans:400,600|Noto+Sans:400,600,700|Castoro">
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "talkinghead": "https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8.2/modules/talkinghead.mjs" } }</script>
+<script>const BACKEND_URL = 'https://backend.hidoba.com';</script>          <!-- the call service the Callable SDK talks to (pages that use it name it; sdk.hidoba.com's own pages name this one) -->
+<script defer src="https://sdk.hidoba.com/audio.js"></script>
+<script defer src="https://sdk.hidoba.com/sdk.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section class="hero">
+  <div class="container">
+    <h1 class="title">Talk to a voice agent</h1>
+    <p class="subtitle">A Callable voice agent with a face, animated from its voice in your browser</p>
+    <p class="links">
+      <a class="button" href="./">Back to callable-lipsync</a>
+      <a class="button" href="https://github.com/callabledev/callable-lipsync/blob/main/examples/browser/agent.js">Code</a>
+    </p>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="container">
+    <div class="stage single">
+      <div id="loading" class="loading"><div><p>Loading the avatar…</p><div class="progress"><i id="bar"></i></div></div></div>
+      <figure><div class="canvas avatar" id="avatar"></div><figcaption>The agent's voice drives the face, the eyes and the head through callable-lipsync. Drag to turn it.</figcaption></figure>
+    </div>
+    <div class="controls">
+      <label>API key <input id="key" type="password" autocomplete="off" data-1p-ignore data-lpignore="true" spellcheck="false" placeholder="your Callable API key"></label>
+      <label>Partner <input id="partner" type="text" spellcheck="false" size="10"></label>
+      <label>Character <input id="character" type="text" spellcheck="false" size="12"></label>
+      <label>Model <select id="model"><option value="tiny">tiny · 17.1M</option><option value="nano">nano · 2.4M</option></select></label>
+      <button id="call" class="button" disabled>📞&nbsp; Call</button>
+      <button id="hangup" class="button" disabled>Hang up</button>
+    </div>
+    <p id="status" class="status">Loading…</p>
+    <p id="face" class="status"></p>
+    <p class="caption">You need a <a href="https://callable.com.ai">Callable</a> account: paste its API key and the agent (partner and character) to talk to. The key is used for the call and cleared from the page when a call that connected ends (one that did not keeps it, to try again); it goes to Callable's call service (and its sign-in provider). The microphone is used for the call. The agent's voice is played 0.32&nbsp;s late: the model hears 0.16&nbsp;s of it before each frame, plus time to compute. When you talk over the agent it stops, but the last 0.32&nbsp;s already on its way still plays (and the call service counts the agent's audio as heard that much earlier: its barge-in timing, what it counts as heard of an interrupted reply, and call recordings are shifted by the same 0.32&nbsp;s).</p>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>The avatar is TalkingHead's <code>mpfb.glb</code> (CC0, made with <a href="https://github.com/makehumancommunity/mpfb2">MPFB</a>), resized for the web. <a href="https://github.com/met4citizen/TalkingHead">TalkingHead</a> and <a href="https://threejs.org/">three.js</a> (MIT) load from the jsDelivr CDN, the call from Callable's browser SDK. <a href="https://callable.com.ai">Callable</a></p>
+  </div>
+</footer>
+<script type="module" src="agent.js"></script>
+</body>
+</html>

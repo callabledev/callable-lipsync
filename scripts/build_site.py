@@ -19,6 +19,7 @@ for name in ("engine.js", "arkit.js", "index.js", "web.js", "web-inline.js", "ta
     shutil.copy(root / "js" / name, out / name)
 shutil.copytree(root / "files", out / "files")
 for name, swaps in {"app.js": [("'../../models/'", "'./models/'"), ("'../../js/web.js'", "'./web.js'")],
+                    "agent.js": [("'../../models/'", "'./models/'"), ("'../../js/web.js'", "'./web.js'"), ("'../../js/talkinghead.js'", "'./talkinghead.js'"), ("'../../js/index.js'", "'./index.js'")],
                     "avatar.js": [("'../../models/'", "'./models/'"), ("'../../js/web.js'", "'./web.js'"), ("'../../js/talkinghead.js'", "'./talkinghead.js'")],
                     "index.js": [("`../models/${model}/`", "`./models/${model}/`")], "web-inline.js": [("`../models/${model}/`", "`./models/${model}/`")]}.items():          # the Node-only path, also in the bundled worker
     text = (out / name).read_text()
