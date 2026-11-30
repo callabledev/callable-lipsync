@@ -154,7 +154,21 @@
   <div class="container">
     <h2>Using it</h2>
     <div class="text">
-      <p>There is a JavaScript package and a Python package. They run the same engine on ONNX Runtime and give the same frames for the same audio and seed. The JavaScript one runs in a page, in a worker (that is what this page does) or in Node.</p>
+      <p>There is a JavaScript package and a Python package. They run the same engine on ONNX Runtime and give the same frames for the same audio and seed. The JavaScript one runs in a page, in a worker or in Node. In a page, <code>LipSyncNode</code> takes any Web Audio source (text-to-speech, an audio element, a WebRTC call, a microphone) and gives the face that goes with what is being heard; that is what this page uses.</p>
+    </div>
+<pre><code>import { LipSyncNode } from 'callable-lipsync/web';
+
+const lip = await LipSyncNode.create(audioCtx, { model: 'tiny' });
+speech.connect(lip.input);                   // any AudioNode
+lip.output.connect(audioCtx.destination);    // the same audio, lip.delay (0.32 s) later
+function draw() {
+  const weights = lip.weights();             // 51 ARKit weights for what is heard now (lip.names)
+  const frame = lip.frame();                 // or the FLAME frame (118 numbers)
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);</code></pre>
+    <div class="text">
+      <p>For a <a href="https://github.com/met4citizen/TalkingHead">TalkingHead</a> avatar, <code>driveTalkingHead(head, lip)</code> from <code>callable-lipsync/talkinghead</code> does the rest: see <a href="avatar.html">the avatar page</a>. Without Web Audio (in a worker, or in Node, where you leave <code>base</code> out), feed the model samples yourself:</p>
     </div>
 <pre><code>npm install callable-lipsync onnxruntime-web
 
@@ -190,6 +204,7 @@ for chunk in audio_stream:             # float32, 16 kHz mono, any chunk size
         <li>No tongue and no teeth in the output. The teeth and tongue in the 2D face are drawn by the page.</li>
         <li>Below about 0.3 s of audio ahead, head motion stops following the words.</li>
         <li>The 2D face is an approximation of the 3D one, not a copy.</li>
+        <li>In a page the audio plays a little late (0.32&nbsp;s by default), the audio the model needs ahead of each frame plus time to compute. With a microphone the face follows your voice about 0.16&nbsp;s behind it with tiny, 0.32&nbsp;s with nano.</li>
       </ul>
     </div>
   </div>

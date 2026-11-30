@@ -29,6 +29,16 @@ A recorded two-person conversation. The avatar voices one speaker and listens to
 
 <br/>
 
+| [Demo](https://research.callable.com.ai/lipsync/) | [On a 3D avatar, next to HeadAudio](https://research.callable.com.ai/lipsync/avatar.html) |
+|:---:|:---:|
+| [<img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/page-demo.jpg" width="260" />](https://research.callable.com.ai/lipsync/) | [<img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/page-avatar.jpg" width="260" />](https://research.callable.com.ai/lipsync/avatar.html) |
+| A FLAME head and a 2D ARKit face on a recorded conversation, your own audio file or your microphone | Two [TalkingHead](https://github.com/met4citizen/TalkingHead) avatars on the same voice: callable-lipsync and [HeadAudio](https://github.com/met4citizen/HeadAudio) |
+| [Run](https://research.callable.com.ai/lipsync/) · [Code](https://github.com/callabledev/callable-lipsync/blob/main/examples/browser/app.js) | [Run](https://research.callable.com.ai/lipsync/avatar.html) · [Code](https://github.com/callabledev/callable-lipsync/blob/main/examples/browser/avatar.js) |
+
+Everything runs in your browser: the model, the faces and the audio. No audio leaves it.
+
+<br/>
+
 <h2 align="center">Fast start</h2>
 <br/>
 
@@ -46,7 +56,7 @@ A recorded two-person conversation. The avatar voices one speaker and listens to
   - `onnxruntime-web>=1.17` (a peer dependency; 1.19 or newer to bundle the browser node's worker yourself);
   - any current browser, or Node 18+.
 
-  The model files ship inside both packages (about 21 MB for the two models and the ARKit converter's data together). Nothing is downloaded at run time.
+  The model files ship inside both packages (about 21 MB for the two models and the ARKit converter's data together). Nothing is downloaded at run time, except by `LipSyncNode`, which by default fetches them (and onnxruntime-web) from the jsDelivr CDN unless you point `base` and `ort` at your own copies (`ort`: the `ort.wasm.min.mjs` of onnxruntime-web 1.19 or newer).
 
 </details>
 
@@ -113,7 +123,7 @@ The model runs in a worker, off the page's thread, and the node keeps the face i
 
 - **Fast**
 
-  One 40 ms frame takes about **1 ms** on a single CPU thread in Python and about **6 ms** in WebAssembly in a browser (`tiny`). `nano` takes 0.4 ms and 2 ms.
+  One 40 ms frame takes about **1 ms** on a single CPU thread in Python and about **6 ms** in WebAssembly in a browser (`tiny`, with 0.64 s of audio ahead; 8 ms with 0.16 s, 16 ms with none). `nano` takes 0.4 ms and 2 ms.
 
 - **The whole face, not only the lips**
 
@@ -271,6 +281,52 @@ It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come st
 
 <br/>
 
+<h2 align="center">Integrations</h2>
+<br/>
+
+**Any audio in a web page**: `LipSyncNode` (`callable-lipsync/web`, see Fast start above) takes any Web Audio source. A few common ones:
+
+```js
+speechSource.connect(lip.input);                                                // text-to-speech you play with Web Audio
+ctx.createMediaElementSource(audioElement).connect(lip.input);                  // an <audio> or <video> element
+ctx.createMediaStreamSource(remoteStream).connect(lip.input);                   // a WebRTC call (peerConnection.ontrack's stream; in Chrome also attach it to a muted <audio> element, or no sound flows)
+ctx.createMediaStreamSource(await navigator.mediaDevices.getUserMedia({ audio: true })).connect(lip.input);   // a microphone: create the node with { playback: false, ahead: 0 }
+```
+
+Play `lip.output` instead of the source itself (it is the same audio, `lip.delay` seconds later), except for a microphone, which nobody needs to hear.
+
+**[TalkingHead](https://github.com/met4citizen/TalkingHead)** avatars: one call drives the face, head, eyes and upper body, and routes what TalkingHead plays (its speech, its streams, its text-to-speech) through the model.
+
+```js
+import { TalkingHead } from 'talkinghead';
+import { LipSyncNode } from 'callable-lipsync/web';
+import { driveTalkingHead } from 'callable-lipsync/talkinghead';
+
+const ctx = new AudioContext({ sampleRate: 24000 });   // the rate of what you stream to TalkingHead, if you stream
+const head = new TalkingHead(element, { audioCtx: ctx, lipsyncModules: ['en'] });
+await head.showAvatar({ url: 'avatar.glb' });
+const lip = await LipSyncNode.create(ctx);
+const release = driveTalkingHead(head, lip);         // head.speakAudio(...) and its streams (and its TTS, with ttsEndpoint set) now animate through the model
+```
+
+Make the AudioContext at the sample rate of what you stream to TalkingHead (or resample it first): a shared context does not resample its streams. With the default 0.16 s of audio ahead the lips are complete but head turns are not timed to the words; `LipSyncNode.create(ctx, { ahead: 0.64 })` times them, for a longer delay.
+
+**Any three.js avatar with ARKit blend shapes** (the 52 named shapes many web avatars carry):
+
+```js
+const meshes = [];                                   // the avatar's meshes that have morph targets
+gltf.scene.traverse((o) => { if (o.morphTargetDictionary) meshes.push(o); });
+function draw() {
+  const w = lip.weights(), f = lip.frame();
+  if (w) for (const m of meshes) lip.names.forEach((name, i) => { const k = m.morphTargetDictionary[name]; if (k !== undefined) m.morphTargetInfluences[k] = w[i]; });
+  if (f) headBone.quaternion.copy(rest).multiply(turn.setFromEuler(euler.set(f[106], f[107], f[108])));    // the neck's turn on the bone's own rest pose (axis-angle, small: as Euler; check your rig's axes); the chest's f[100..102] goes on a spine bone the same way. The rotations are in the model's axes (x across the face, y up, z forward): on a rig whose bone axes differ, map them first
+  renderer.render(scene, camera); requestAnimationFrame(draw);
+}
+const rest = headBone.quaternion.clone(), turn = new THREE.Quaternion(), euler = new THREE.Euler();
+requestAnimationFrame(draw);
+```
+
+<br/>
 <h2 align="center">Typical Use Cases</h2>
 <br/>
 
@@ -290,8 +346,10 @@ It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come st
 - ✅ JavaScript package (`npm install callable-lipsync`), for browsers and Node
 - ✅ FLAME 2023 Open output
 - ✅ ARKit blendshape converter in both packages
-- ✅ Browser demo
+- ✅ Browser demo, with your own audio or your microphone
 - ✅ Benchmarks against 13 other speech-to-face models
+- ✅ `LipSyncNode`: any Web Audio source in, the face in time with what is heard out
+- ✅ TalkingHead avatars (`driveTalkingHead`), with a side-by-side page next to HeadAudio
 
 **Planned**
 
@@ -303,7 +361,9 @@ It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come st
 <h2 align="center">Links</h2>
 <br/>
 
-- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, a 3D head and a 2D face
+- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, your own audio or your microphone, a 3D head and a 2D face
+- [On a 3D avatar](https://research.callable.com.ai/lipsync/avatar.html), next to HeadAudio
+- [The browser node](https://github.com/callabledev/callable-lipsync/blob/main/js/web.js) and [the TalkingHead adapter](https://github.com/callabledev/callable-lipsync/blob/main/js/talkinghead.js)
 - The ARKit converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/arkit.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/arkit.py)
 - [Python example](https://github.com/callabledev/callable-lipsync/blob/main/examples/python/wav_to_frames.py) and [Node example](https://github.com/callabledev/callable-lipsync/blob/main/examples/node/wav_to_frames.mjs)
 - [The engine in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/engine.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/engine.py)
@@ -320,7 +380,12 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 - One speaker at a time. Feed it a mix of two voices and it will lip-sync both.
 - Measured mostly on English. It listens to sound, not text, so other languages work, but we have not measured how well.
 - No tongue and no teeth in the output.
-- Input is 16 kHz mono. Resample other audio first.
+- Input is 16 kHz mono. Resample other audio first (`LipSyncNode` does it for you).
+- Lip reading trails the larger models (SelfTalk, UniTalker, ARTalk): see the benchmarks.
+- In a page, the model needs its audio ahead of time: `LipSyncNode` plays its output `lip.delay` late (0.32 s by default). With a microphone and `tiny` (no audio ahead), the face follows the voice about 0.16 s behind it; `nano` always waits for 0.16 s of audio, so 0.32 s.
+- `LipSyncNode` needs AudioWorklet: a page served over https (or localhost) in a current browser. `tiny` takes about 20% of one CPU core while it runs with 0.16 s ahead and about 40% with none (as for a microphone); `nano` about 6%.
+- The ARKit weights reproduce about three quarters of the face's motion: a starting point for your rig.
+- Below about 0.3 s of audio ahead, head motion stops following the words (the lips do not need more than 0.16 s).
 
 **Model card**
 

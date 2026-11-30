@@ -54,13 +54,13 @@
 import { LipSyncNode } from 'callable-lipsync/web';
 import { driveTalkingHead } from 'callable-lipsync/talkinghead';
 
-const ctx = new AudioContext();
+const ctx = new AudioContext({ sampleRate: 24000 });   // the rate of what you stream to TalkingHead, if you stream
 const head = new TalkingHead(element, { audioCtx: ctx, lipsyncModules: ['en'] });
 await head.showAvatar({ url: 'avatar.glb' });
 const lip = await LipSyncNode.create(ctx);
 driveTalkingHead(head, lip);
 head.speakAudio({ audio: audioBuffer }, { isRaw: true });</code></pre>
-    <div class="text"><p>Any other avatar with ARKit blend shapes works the same way: each animation frame, set its 51 shapes from <code>lip.weights()</code> and its head from <code>lip.frame()</code>.</p></div>
+    <div class="text"><p>Make the AudioContext at the sample rate of what you stream to TalkingHead (a shared context does not resample its streams). Any other avatar with ARKit blend shapes works the same way: each animation frame, set its 51 shapes from <code>lip.weights()</code> and its head from <code>lip.frame()</code>.</p></div>
   </div>
 </section>
 
