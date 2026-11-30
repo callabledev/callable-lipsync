@@ -43,7 +43,7 @@ A recorded two-person conversation. The avatar voices one speaker and listens to
 
   JavaScript:
 
-  - `onnxruntime-web>=1.17` (a peer dependency);
+  - `onnxruntime-web>=1.17` (a peer dependency; 1.19 or newer to bundle the browser node's worker yourself);
   - any current browser, or Node 18+.
 
   The model files ship inside both packages (about 21 MB for the two models and the ARKit converter's data together). Nothing is downloaded at run time.
@@ -82,6 +82,25 @@ const frames = await model.process(samples);   // Float32Array, 16 kHz mono -> [
 ```
 
 Python and JavaScript run the same engine: the same audio and seed give the same frames in both.
+
+**In a web page, on any audio**: `LipSyncNode` is a Web Audio node. Connect any speech to it (text-to-speech output, an `<audio>` element, a WebRTC stream, a microphone), play its output, and ask it for the face that goes with what is being heard:
+
+```js
+import { LipSyncNode } from 'callable-lipsync/web';
+
+const lip = await LipSyncNode.create(audioCtx, { model: 'tiny' });
+speech.connect(lip.input);                   // any AudioNode
+lip.output.connect(audioCtx.destination);    // the same audio, lip.delay seconds later (0.32 s by default)
+
+function draw() {
+  const weights = lip.weights();             // 51 ARKit weights for what is heard now, in the order of lip.names
+  const frame = lip.frame();                 // or the FLAME frame (118 numbers)
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+```
+
+The model runs in a worker, off the page's thread, and the node keeps the face in time with the sound. With a microphone, leave the output unconnected and create it with `{ playback: false, ahead: 0 }`. By default it loads the model and ONNX Runtime from the jsDelivr CDN; `base` and `ort` point it at your own copies.
 
 <br/>
 

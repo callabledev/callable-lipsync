@@ -1,3 +1,4 @@
+export declare const VERSION: string;
 export declare const SAMPLE_RATE: 16000, FPS: 25, FRAME: 640;
 export declare const LAYOUT: Record<'expression' | 'chest' | 'jaw' | 'neck' | 'leftEye' | 'rightEye' | 'travel', [number, number]>;
 export declare const AHEAD: Record<number, { known: number; wait: number; ready: number }>;

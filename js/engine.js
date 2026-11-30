@@ -20,7 +20,7 @@ export class Engine {
     e.zero = new Float32Array(e.meta.width); e.reset({}); return e;
   }
   reset({ known = 12, wait = 4, guide = 2, temp = 1, blinkTemp = 1, smooth = 0.75, seed = 1, hop = null, record = false, floor = 1e-4, quiet = true } = {}) {
-    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet }); this.en = []; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
+    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet }); this.en = []; this.en0 = 0; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
     this.hop = hop || (wait === m.future && known >= m.stride ? m.stride : 1); this.rand = rng(seed); this.blinkRand = rng(seed ^ 0x9e3779b9);          // blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
     this.audio = new Float32Array(1 << 16); this.a0 = 0; this.an = 0;          // samples [a0, an) are held
     this.col = { e: [] }; this.n = { e: 0 }; for (const l of this.layers) { this.col[l.name] = []; this.n[l.name] = 0; }          // each block's outputs per frame, final up to n
@@ -32,7 +32,8 @@ export class Engine {
   push(x) {
     if (this.an - this.a0 + x.length > this.audio.length) { const from = Math.max(this.a0, this.an - 16 * FRAME); let n = this.audio.length; while (n < this.an - from + x.length) n *= 2; const b = new Float32Array(n); b.set(this.audio.subarray(from - this.a0, this.an - this.a0)); this.audio = b; this.a0 = from; }
     const o = this.an - this.a0, a = this.audio, g = 2 * this.floor, r = this.hiss; this.an += x.length;
-    for (let i = 0; i < x.length; i++) { this.enAcc += x[i] * x[i]; if (++this.enN === FRAME) { this.en.push(this.enAcc / FRAME > LOUD); this.enAcc = 0; this.enN = 0; } }          // per frame: is there sound (over -50 dB)
+    for (let i = 0; i < x.length; i++) { this.enAcc += x[i] * x[i]; if (++this.enN === FRAME) { this.en.push(this.enAcc / FRAME > LOUD); this.enAcc = 0; this.enN = 0; } }          // per frame: is there sound (over -50 dB); en[k - en0] is frame k's
+    if (this.en.length > 4096) { const cut = Math.min(this.en.length - 1024, (this.nano ? this.out : this.nface) - HOLD - 1 - this.en0); if (cut > 0) { this.en.splice(0, cut); this.en0 += cut; } }          // a long stream: drop what the silence gate no longer reads
     if (g) for (let i = 0; i < x.length; i++) a[o + i] = x[i] + g * (r() + r() + r() - 1.5); else a.set(x, o);          // a noise floor (-80 dB): exact digital silence is something the model never heard, and after 2.5 s of it the lips drift open
   }
   t(data, dims) { return new this.ort.Tensor('float32', data, dims); }
@@ -64,7 +65,7 @@ export class Engine {
     for (let i = 0; i < H; i++) { const t = this.nface + i, [h, s] = this.wait === m.future ? [this.col[this.hName][t], this.col[this.sName][t]] : await this.spec(t); hs.set(h, i * w); for (let c = 0; c < w; c++) { fh[c * H + i] = h[c]; fh[(w + c) * H + i] = s[c]; } }
     const fc = new Float32Array((await this.run('face', { h: this.t(hs, [H, w]) })).face.data), closed = this.meta.closed;
     for (let i = 0; i < H; i++) {          // no sound for a while (as far as this frame may hear): the mouth eases to the model's own closed pose. Left alone it drifts half open in long silences
-      const tt = this.nface + i, upto = Math.min(this.en.length - 1, tt + this.wait); for (let k = Math.max(0, tt - HOLD); k <= upto; k++) if (this.en[k]) this.lastLoud = Math.max(this.lastLoud, k);
+      const tt = this.nface + i, upto = Math.min(this.en0 + this.en.length - 1, tt + this.wait); for (let k = Math.max(this.en0, tt - HOLD); k <= upto; k++) if (this.en[k - this.en0]) this.lastLoud = Math.max(this.lastLoud, k);
       const silent = this.lastLoud < tt - HOLD; this.gate = silent ? this.gate + 0.2 * (1 - this.gate) : this.gate * 0.45; const gt = this.quiet && closed ? this.gate : 0;
       if (this.record) this.log.face.push(Array.from(fc.subarray(i * 101, i * 101 + 101)));
       if (gt > 1e-3) for (let c = 0; c < 101; c++) fc[i * 101 + c] += gt * (closed[c] - fc[i * 101 + c]);
@@ -109,7 +110,7 @@ export class Engine {
     this.nb++;
   }
   mute(tt) {          // the silence gate's value for frame tt (frames in order)
-    const upto = Math.min(this.en.length - 1, tt + this.wait); for (let k = Math.max(0, tt - HOLD); k <= upto; k++) if (this.en[k]) this.lastLoud = Math.max(this.lastLoud, k);
+    const upto = Math.min(this.en0 + this.en.length - 1, tt + this.wait); for (let k = Math.max(this.en0, tt - HOLD); k <= upto; k++) if (this.en[k - this.en0]) this.lastLoud = Math.max(this.lastLoud, k);
     this.gate = this.lastLoud < tt - HOLD ? this.gate + 0.2 * (1 - this.gate) : this.gate * 0.45; return this.quiet && this.meta.closed ? this.gate : 0;
   }
   async stepNano() {

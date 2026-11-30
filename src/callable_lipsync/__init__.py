@@ -15,7 +15,7 @@ import numpy as np
 from .arkit import Arkit
 from .engine import FRAME, Engine
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["LipSync", "animate", "Arkit", "Engine", "LAYOUT", "MODELS", "AHEAD", "SAMPLE_RATE", "FPS"]
 
 SAMPLE_RATE, FPS = 16000, 25
