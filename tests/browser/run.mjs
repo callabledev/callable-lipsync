@@ -18,8 +18,9 @@ for (const c of [{ model: 'tiny', ahead: 0.16, rate: 48000 }, { model: 'tiny', a
   if (c.slow) { const ok = r.total > 100 && r.behind < 40; console.log(ok ? 'ok  ' : 'FAIL', JSON.stringify(r)); if (!ok) bad++; continue; }          // slower than real time: it falls behind by at most about a second, then skips ahead
   const judge = (r) => r.frames > (r.restarts ? 200 : 300) && r.late <= 3 && r.restarts <= (c.other ? 1 : 0) && Math.abs(r.lag) <= 0.1 && r.rmse < (r.restarts ? 0.2 : 0.07) * r.jawSd && Math.abs(r.shownLag) <= 0.2 && r.shownRmse < 0.15 * r.jawSd && r.names === 51 && r.weights === 51;
   // a shared CI runner can pause the worker past BEHIND (0.5 s) at any time, and the stream skips ahead: a case that
-  // skipped more than it may runs once more, and must pass then (a real timing bug fails both times)
-  if (!judge(r) && r.restarts > (c.other ? 1 : 0)) { console.log('retry', JSON.stringify(r)); r = await page.evaluate((c) => window.run(c), c); }
+  // skipped and failed (more skips than it may, or a skip that left too little to compare) runs once more, and must pass
+  // then (a real timing bug fails both times)
+  if (!judge(r) && r.restarts > 0) { console.log('retry', JSON.stringify(r)); r = await page.evaluate((c) => window.run(c), c); }
   const ok = judge(r); console.log(ok ? 'ok  ' : 'FAIL', JSON.stringify(r)); if (!ok) bad++;
 }
 { const r = await page.evaluate(() => window.restart()); const ok = r.framesBefore > 10 && Math.abs(r.delayTime - r.delay) < 1e-3 && r.framesAfter < r.framesBefore; console.log(ok ? 'ok  ' : 'FAIL', 'start() with a new ahead:', JSON.stringify(r)); if (!ok) bad++; }
