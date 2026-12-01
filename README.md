@@ -14,18 +14,9 @@ Trained on English, might work on other languages.
 
 <br/>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/files/demo.gif" width="720" />
-</p>
+https://github.com/user-attachments/assets/97ec4c40-ae69-43ae-af04-013418704521
 
-<details>
-<summary>Demo with sound</summary>
-
-[files/demo.mp4](https://github.com/callabledev/callable-lipsync/blob/main/files/demo.mp4)
-
-A recorded two-person conversation. The avatar voices one speaker and listens to the other. Both faces are drawn from the same frames of the `tiny` model: a FLAME 2023 Open head, and a 2D face driven by ARKit blendshape weights.
-
-</details>
+A recorded two-person conversation (sound on). The avatar voices one speaker and listens to the other. Both faces are drawn from the same frames of the `tiny` model: a FLAME 2023 Open head, and a 2D face driven by ARKit blendshape weights.
 
 <br/>
 
