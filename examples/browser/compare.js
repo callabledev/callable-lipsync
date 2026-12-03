@@ -20,6 +20,8 @@ export function Compare(o) {
     $('c-play').innerHTML = '▶&nbsp; Play both'; $('c-play').classList.remove('on'); if (text) status(text);
   }
   function setup() {          // on first opening: the two heads, then the two models (again on the next opening if a model failed to load)
+    if (ready && !sides.some(s => s.lip && s.lip.dead)) return ready;
+    for (const s of sides) if (s.lip && s.lip.dead) { s.lip.dispose(); s.lip = null; ready = null; }          // a worker that died after loading: load its model again
     if (ready) return ready;
     for (const s of sides) if (!s.view) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
     const got = { tiny: [0, TOTAL.tiny], nano: [0, TOTAL.nano] };          // [bytes, total] per model, the total as the worker counts it once it says
@@ -27,9 +29,10 @@ export function Compare(o) {
     $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; status('');
     const attempt = { failed: false };          // a model that loads after the other one failed is disposed at once
     ready = o.after.then(() => Promise.all(sides.map(async s => {          // after the demo's own model has settled, so tiny downloads once
+      if (s.lip) return;          // still loaded (the other model is the one being loaded again)
       const lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress });
       if (attempt.failed) { lip.dispose(); return; }
-      s.lip = lip; lip.onerror = e => { stop('Error: ' + e.message); console.error(e); };
+      s.lip = lip; lip.onerror = e => { stop('Error: ' + e.message + (lip.dead ? '. Close and open this section to load the model again.' : '')); if (lip.dead) $('c-play').disabled = true; console.error(e); };
     }))).then(() => { $('c-loading').hidden = true; $('c-play').disabled = false; status('Ready. Press play (sound on).'); },
       e => {
         attempt.failed = true; ready = null; for (const s of sides) if (s.lip) { s.lip.dispose(); s.lip = null; }
@@ -37,8 +40,12 @@ export function Compare(o) {
       });
     return ready;
   }
-  async function play() {
-    o.before(); stop(); starting = true; const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value, ahead = +$('c-ahead').value;
+  async function play() {          // an error stops only the play it belongs to, not a later one that replaced it
+    o.before(); stop(); starting = true; const g = gen;
+    try { await run(g); } catch (e) { if (g === gen) fail(e); else console.error(e); }
+  }
+  async function run(g) {
+    const ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value, ahead = +$('c-ahead').value;
     let buf = o.clips[key]; if (!buf) { status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); if (g !== gen) return; buf = o.clips[key] = await ctx.decodeAudioData(b); }
     if (g !== gen) return; const [tiny, nano] = sides.map(s => s.lip);
     const ok = await Promise.all([tiny.start({ model: 'tiny', ahead, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
@@ -68,8 +75,8 @@ export function Compare(o) {
     setup().catch(() => {}); if (!looping) { looping = true; requestAnimationFrame(loop); }
   });
   const fail = e => { stop('Error: ' + e.message); console.error(e); };
-  $('c-play').onclick = () => (playing ? stop('Stopped.') : play().catch(fail));
-  for (const id of ['c-clip', 'c-speaker', 'c-ahead']) $(id).onchange = () => { if (playing || starting) play().catch(fail); };          // a play still starting starts again with the new choice
+  $('c-play').onclick = () => (playing ? stop('Stopped.') : play());
+  for (const id of ['c-clip', 'c-speaker', 'c-ahead']) $(id).onchange = () => { if (playing || starting) play(); };          // a play still starting starts again with the new choice
   for (const a of document.querySelectorAll('a[href="#compare"]')) a.addEventListener('click', () => { box.open = true; });
   if (location.hash === '#compare') box.open = true;
   if (box.open) box.dispatchEvent(new Event('toggle'));
