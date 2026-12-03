@@ -20,6 +20,7 @@
     <p class="venue">tiny: 17.1M parameters, 17.7 MB &nbsp;·&nbsp; nano: 2.4M parameters, 2.5 MB &nbsp;·&nbsp; one CPU thread &nbsp;·&nbsp; Apache-2.0</p>
     <p class="links">
       <a class="button" href="#demo">Demo</a>
+      <a class="button" href="#compare">tiny vs nano</a>
       <a class="button" href="avatar.html">vs HeadAudio</a>
       <a class="button" href="https://github.com/callabledev/callable-lipsync">GitHub</a>
       <a class="button" href="https://pypi.org/project/callable-lipsync/">pip</a>
@@ -57,12 +58,34 @@
   </div>
 </section>
 
+<section id="compare-section">
+  <div class="container wide">
+    <details id="compare" class="compare">
+      <summary>Compare tiny and nano side by side</summary>
+      <div class="stage">
+        <div id="c-loading" class="loading" hidden><div><p id="c-load-text">Downloading the models…</p><div class="progress"><i id="c-bar"></i></div><p class="small">tiny and nano, 20.2 MB, once. They run on your machine.</p></div></div>
+        <figure><div class="canvas"><canvas id="c-tiny"></canvas></div><figcaption><b>tiny</b> · 17.1M parameters: lips, face, blinks, eyes, head and body</figcaption></figure>
+        <figure><div class="canvas"><canvas id="c-nano"></canvas></div><figcaption><b>nano</b> · 2.4M parameters: lips, face and head</figcaption></figure>
+      </div>
+      <div class="controls">
+        <button id="c-play" class="button" disabled>▶&nbsp; Play both</button>
+        <label>Conversation <select id="c-clip"><option value="audio/talk_997.mp3" selected>Camera shop</option><option value="audio/talk_2148.mp3">Price negotiation</option><option value="audio/talk_1238.mp3">At the bar</option></select></label>
+        <label>Avatar speaks <select id="c-speaker"><option value="a">speaker A</option><option value="b">speaker B</option><option value="both">both</option></select></label>
+        <label>tiny's audio ahead <select id="c-ahead"><option value="0.64">0.64 s</option><option value="0.48">0.48 s</option><option value="0.32">0.32 s</option><option value="0.16" selected>0.16 s</option><option value="0.08">0.08 s</option><option value="0">none</option></select></label>
+        <label class="check"><input id="c-head" type="checkbox" checked> Head motion</label>
+      </div>
+      <p id="c-status" class="status">Loading the page…</p>
+      <p class="caption">Both models hear the same audio at the same moment, and both faces play in step with it. nano always uses 0.16&nbsp;s of audio ahead; tiny uses what you choose (0.16&nbsp;s puts the two on equal terms, more gives tiny's head better timing). Untick <b>Head motion</b> to hold the head, the chest and the body still and compare the faces alone; tiny's eyes and blinks still move.</p>
+    </details>
+  </div>
+</section>
+
 <section>
   <div class="container">
     <h2>What is this</h2>
     <div class="text">
       <p>callable-lipsync is a small neural network that turns speech into face animation: lips and jaw, blinks, brows, gaze, head and neck rotation, and a little upper-body sway. It works on a stream, 40&nbsp;ms of audio at a time, and gives 25 frames a second.</p>
-      <p>It comes in two sizes. <b>tiny</b> does all of the above: <b>17.1M parameters</b>, a <b>17.7&nbsp;MB</b> download. <b>nano</b> is the lips, the face and the head's rotation only, with no blinks, eye or body motion: <b>2.4M parameters</b>, <b>2.5&nbsp;MB</b>. Pick either in the demo.</p>
+      <p>It comes in two sizes. <b>tiny</b> does all of the above: <b>17.1M parameters</b>, a <b>17.7&nbsp;MB</b> download. <b>nano</b> is the lips, the face and the head's rotation only, with no blinks, eye or body motion: <b>2.4M parameters</b>, <b>2.5&nbsp;MB</b>. Pick either in the demo, or <a href="#compare">compare them side by side</a>.</p>
       <p>Both are small enough to run in a browser tab, several times faster than real time on <b>one CPU thread</b> in WebAssembly. There is no GPU and no server behind this page: open the network tab and you will see nothing going out while it plays.</p>
       <p>We made it for voice agents, where a text-to-speech engine produces audio slightly before it is heard. It also works with a live microphone, with less head–speech coordination (see the table below): try the Microphone button above.</p>
       <p>The weights and the JavaScript engine are under the <a href="https://github.com/callabledev/callable-lipsync/blob/main/LICENSE">Apache-2.0</a> licence. Take them and put them in your own thing.</p>

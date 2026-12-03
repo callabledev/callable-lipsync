@@ -1,13 +1,13 @@
 // The demo: the package's LipSyncNode on a recorded conversation, your own audio file or your microphone. The
 // conversation plays a little late (the audio the model hears before a frame is due); the frames drive both faces.
-import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js';
+import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js'; import { Compare } from './compare.js';
 const $ = id => document.getElementById(id);
 // the two models (nano: face, jaw and head rotation only, always 0.16 s of audio ahead); the folder with them
 let ad = null;          // the 2D face's data
 const MODELS = { tiny: { rest: 'assets/rest.json', total: 17.7e6 }, nano: { rest: 'assets/rest_nano.json', total: 2.5e6 } }, BASE = new URL('../../models/', import.meta.url).href;
 const BARS = ['jawOpen', 'mouthFunnel', 'mouthPucker', 'mouthClose', 'mouthSmileLeft', 'mouthSmileRight', 'mouthLowerDownLeft', 'mouthUpperUpLeft', 'mouthStretchLeft', 'browInnerUp', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookInLeft', 'eyeLookOutLeft', 'eyeLookUpLeft', 'eyeLookDownLeft'];
 const S = { ctx: null, lip: null, clips: {}, src: null, late: null, mic: null, micNode: null, t: 0, end: 0, playing: false, model: 'tiny', want: null, cur: new Float32Array(118), fx: new Float32Array(118), gain: 1, rest: null, tick: 0 };
-let flame, view, face, bars = [], rests = {}, eyes = null, keep = null; const wg = new Float32Array(51), cw = new Float32Array(51);          // cw: the weights on show
+let flame, view, face, bars = [], rests = {}, eyes = null, keep = null, cmp = null; const wg = new Float32Array(51), cw = new Float32Array(51);          // cw: the weights on show
 
 function status(t) { $('status').textContent = t; }
 function busy(on) { for (const id of ['play', 'mic']) $(id).disabled = on; }
@@ -36,7 +36,7 @@ async function begin(playback, g, ahead) {          // a new stream on the model
   const L = S.lip; $('s-ahead').textContent = (model === 'nano' ? 0.16 : ahead).toFixed(2) + ' s' + (playback ? '' : ' (microphone)'); $('s-delay-label').textContent = playback ? 'Playback delayed by' : 'Face behind your voice'; $('s-delay').textContent = `${Math.round(L.delay * 1000)} ms`; return true;
 }
 async function play() {
-  stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
+  stop(); if (cmp) cmp.stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
   try { buf = S.own || await clip($('clip').value || 'audio/talk_997.mp3'); } catch (e) { if (g !== gen) return; throw e; }          // a clip that failed after a later press: that press goes on
   if (g !== gen || !await begin(true, g, +$('ahead').value)) return; const L = S.lip;
   const src = ctx.createBufferSource(); src.buffer = buf; S.src = src;
@@ -47,7 +47,7 @@ async function play() {
   $('play').innerHTML = '■&nbsp; Stop'; $('play').classList.add('on'); status(S.own ? 'Playing your audio.' : 'Playing.');
 }
 async function mic() {
-  stop(); S.want = 'mic'; const g = gen, ctx = await audio(); let m;
+  stop(); if (cmp) cmp.stop(); S.want = 'mic'; const g = gen, ctx = await audio(); let m;
   try { m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { if (g === gen) { S.want = null; status('No microphone: ' + e.message); } return; }
   if (g !== gen) { m.getTracks().forEach(t => t.stop()); return; } S.mic = m; m.getAudioTracks()[0].onended = () => { if (g === gen) stop('The microphone stopped (unplugged, or its permission was taken back).'); };
   if (!await begin(false, g, 0)) return; S.micNode = ctx.createMediaStreamSource(S.mic); S.micNode.connect(S.lip.input); S.playing = 'mic';
@@ -75,9 +75,12 @@ async function init() {
   { const g = ad.meta.groups, c = n => { const o = [0, 0, 0]; for (let i = 0; i < g[n][1]; i++) for (let k = 0; k < 3; k++) o[k] += ad.pts[3 * (g[n][0] + i) + k] / g[n][1]; return o; }; eyes = [c('eyeL'), c('eyeR')]; }
   S.cur.set(rests.tiny); S.rest = rests.tiny; flame.setRest(S.rest, eyes); loop();          // the resting head shows while the model downloads
   S.ctx = new AudioContext(); S.ctx.suspend();          // resumed by the first press of a button
-  S.lip = await LipSyncNode.create(S.ctx, { model: 'tiny', start: false, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
+  const made = LipSyncNode.create(S.ctx, { model: 'tiny', start: false, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
     onprogress: m => { if (S.loading && m.model !== S.loading) return; const total = m.total || MODELS[m.model].total; $('bar').style.width = Math.min(100, 100 * m.bytes / total) + '%'; $('load-text').textContent = m.bytes >= total ? 'Starting the model…' : `Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; },
     onwarning: e => { S.warned = true; status(e.message.includes('ARKit') ? 'The 2D face could not load its shapes (the 3D head works): ' + e.message : e.message); console.warn(e); } });
+  cmp = Compare({ ctx: S.ctx, fd, rests, clips: S.clips, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href, after: made.then(() => {}, () => {}),
+    before: () => { if (S.playing || S.want) stop('Stopped: the comparison below is playing.'); } });          // tiny and nano side by side, in the section below the demo: it works even if the demo's model fails
+  S.lip = await made;
   S.lip.onerror = e => { stop(); status('Error: ' + e.message); console.error(e); };
   shown('tiny');
   const fail = e => { stop(); status('Error: ' + e.message); console.error(e); };
@@ -98,4 +101,4 @@ function face2d() {          // the 2D face and the weight bars, once the ARKit 
   keep = S.lip.names.map(n => n.startsWith('eye')); face = new Face2D($('face2d'), ad, flame, S.lip.names, rests.tiny);
   $('bars').innerHTML = BARS.map(n => `<div class="bar"><span>${n}</span><i><b></b></i></div>`).join(''); bars = [...$('bars').querySelectorAll('b')].map((el, i) => [el, S.lip.names.indexOf(BARS[i])]);
 }
-init().catch(e => { $('loading').hidden = true; status('Error: ' + e.message); console.error(e); });
+init().catch(e => { $('loading').hidden = true; status('Error: ' + e.message); if (!cmp) $('c-status').textContent = 'The page did not load: ' + e.message; console.error(e); });
