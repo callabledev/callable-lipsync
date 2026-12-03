@@ -101,4 +101,4 @@ function face2d() {          // the 2D face and the weight bars, once the ARKit 
   keep = S.lip.names.map(n => n.startsWith('eye')); face = new Face2D($('face2d'), ad, flame, S.lip.names, rests.tiny);
   $('bars').innerHTML = BARS.map(n => `<div class="bar"><span>${n}</span><i><b></b></i></div>`).join(''); bars = [...$('bars').querySelectorAll('b')].map((el, i) => [el, S.lip.names.indexOf(BARS[i])]);
 }
-init().catch(e => { $('loading').hidden = true; status('Error: ' + e.message); console.error(e); });
+init().catch(e => { $('loading').hidden = true; status('Error: ' + e.message); if (!cmp) $('c-status').textContent = 'The page did not load: ' + e.message; console.error(e); });

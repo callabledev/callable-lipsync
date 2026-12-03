@@ -22,8 +22,8 @@ export function Compare(o) {
   function setup() {          // on first opening: the two heads, then the two models (again on the next opening if a model failed to load)
     if (ready) return ready;
     for (const s of sides) if (!s.view) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
-    const got = { tiny: 0, nano: 0 }, total = TOTAL.tiny + TOTAL.nano;
-    const progress = m => { got[m.model] = m.bytes; const b = got.tiny + got.nano; $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; };
+    const got = { tiny: [0, TOTAL.tiny], nano: [0, TOTAL.nano] };          // [bytes, total] per model, the total as the worker counts it once it says
+    const progress = m => { got[m.model] = [m.bytes, m.total || TOTAL[m.model]]; const b = got.tiny[0] + got.nano[0], total = got.tiny[1] + got.nano[1]; $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; };
     $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; status('');
     const attempt = { failed: false };          // a model that loads after the other one failed is disposed at once
     ready = o.after.then(() => Promise.all(sides.map(async s => {          // after the demo's own model has settled, so tiny downloads once
@@ -38,10 +38,10 @@ export function Compare(o) {
     return ready;
   }
   async function play() {
-    o.before(); stop(); starting = true; const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value;
+    o.before(); stop(); starting = true; const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value, ahead = +$('c-ahead').value;
     let buf = o.clips[key]; if (!buf) { status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); if (g !== gen) return; buf = o.clips[key] = await ctx.decodeAudioData(b); }
     if (g !== gen) return; const [tiny, nano] = sides.map(s => s.lip);
-    const ok = await Promise.all([tiny.start({ model: 'tiny', ahead: +$('c-ahead').value, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
+    const ok = await Promise.all([tiny.start({ model: 'tiny', ahead, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
     if (!ok.every(Boolean)) return stop();
     D = Math.max(tiny.delay, nano.delay); const speaker = $('c-speaker').value;
     src = ctx.createBufferSource(); src.buffer = buf;
@@ -51,7 +51,7 @@ export function Compare(o) {
     }
     late = ctx.createDelay(2); late.delayTime.value = D; src.connect(late); late.connect(ctx.destination);
     const t = ctx.currentTime + 0.05; src.start(t); end = t + D + buf.duration; playing = true; starting = false;
-    $('c-play').innerHTML = '■&nbsp; Stop'; $('c-play').classList.add('on'); status(`Playing. tiny with ${(+$('c-ahead').value).toFixed(2)} s of audio ahead, nano with 0.16 s.`);
+    $('c-play').innerHTML = '■&nbsp; Stop'; $('c-play').classList.add('on'); status(`Playing. tiny with ${ahead.toFixed(2)} s of audio ahead, nano with 0.16 s.`);
   }
   function loop() {
     if (!box.open) { looping = false; return; } requestAnimationFrame(loop);
@@ -69,9 +69,9 @@ export function Compare(o) {
   });
   const fail = e => { stop('Error: ' + e.message); console.error(e); };
   $('c-play').onclick = () => (playing ? stop('Stopped.') : play().catch(fail));
-  for (const id of ['c-clip', 'c-speaker', 'c-ahead']) $(id).onchange = () => { if (playing) play().catch(fail); };
+  for (const id of ['c-clip', 'c-speaker', 'c-ahead']) $(id).onchange = () => { if (playing || starting) play().catch(fail); };          // a play still starting starts again with the new choice
   for (const a of document.querySelectorAll('a[href="#compare"]')) a.addEventListener('click', () => { box.open = true; });
   if (location.hash === '#compare') box.open = true;
   if (box.open) box.dispatchEvent(new Event('toggle'));
-  return { stop: () => { if (playing) stop('Stopped: the demo above is playing.'); else stop(); } };
+  return { stop: () => stop(playing || starting ? 'Stopped: the demo above is playing.' : null) };
 }
