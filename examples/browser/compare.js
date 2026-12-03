@@ -7,30 +7,38 @@ const MOVE = [100, 101, 102, 106, 107, 108, 115, 116, 117];          // the ches
 const TOTAL = { tiny: 17.7e6, nano: 2.5e6 };
 
 // o: { ctx (the page's AudioContext), fd (the FLAME mesh data), rests {tiny, nano}, clips (the page's decoded-audio cache), base, ort, wasmPaths,
-//   before() (called as the comparison starts: the demo above stops) }. Returns { stop() }.
+//   after (a promise that settles once the demo's own model has loaded or failed), before() (called as the comparison starts: the demo above stops) }.
+//   Returns { stop() }.
 export function Compare(o) {
   const box = $('compare'), sides = ['tiny', 'nano'].map(model => ({ model, canvas: $('c-' + model), rest: o.rests[model], cur: new Float32Array(o.rests[model]), fx: new Float32Array(118), lip: null }));
-  let gen = 0, playing = false, src = null, late = null, split = null, end = 0, D = 0, ready = null, looping = false;
+  let gen = 0, playing = false, starting = false, src = null, late = null, split = null, end = 0, D = 0, ready = null, looping = false;
   const status = t => { $('c-status').textContent = t; };
   function stop(text) {
-    gen++; playing = false;
+    gen++; playing = starting = false;
     for (const n of [src, late, split]) if (n) { try { if (n === src) n.stop(); } catch (e) { /* not started */ } n.disconnect(); }
     src = late = split = null; for (const s of sides) if (s.lip) s.lip.stop();
     $('c-play').innerHTML = '▶&nbsp; Play both'; $('c-play').classList.remove('on'); if (text) status(text);
   }
-  function setup() {          // once, on first opening: the two heads, then the two models
+  function setup() {          // on first opening: the two heads, then the two models (again on the next opening if a model failed to load)
     if (ready) return ready;
-    for (const s of sides) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
+    for (const s of sides) if (!s.view) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
     const got = { tiny: 0, nano: 0 }, total = TOTAL.tiny + TOTAL.nano;
     const progress = m => { got[m.model] = m.bytes; const b = got.tiny + got.nano; $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; };
-    $('c-loading').hidden = false; status('');
-    ready = Promise.all(sides.map(async s => { s.lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress }); s.lip.onerror = e => { stop('Error: ' + e.message); console.error(e); }; }))
-      .then(() => { $('c-loading').hidden = true; $('c-play').disabled = false; status('Ready. Press play (sound on).'); },
-        e => { $('c-loading').hidden = true; status('The comparison could not start: ' + e.message); console.error(e); for (const s of sides) if (s.lip) s.lip.dispose(); throw e; });
+    $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; status('');
+    const attempt = { failed: false };          // a model that loads after the other one failed is disposed at once
+    ready = o.after.then(() => Promise.all(sides.map(async s => {          // after the demo's own model has settled, so tiny downloads once
+      const lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress });
+      if (attempt.failed) { lip.dispose(); return; }
+      s.lip = lip; lip.onerror = e => { stop('Error: ' + e.message); console.error(e); };
+    }))).then(() => { $('c-loading').hidden = true; $('c-play').disabled = false; status('Ready. Press play (sound on).'); },
+      e => {
+        attempt.failed = true; ready = null; for (const s of sides) if (s.lip) { s.lip.dispose(); s.lip = null; }
+        $('c-loading').hidden = true; status('The comparison could not start: ' + e.message + '. Close and open this section to try again.'); console.error(e); throw e;
+      });
     return ready;
   }
   async function play() {
-    o.before(); stop(); const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value;
+    o.before(); stop(); starting = true; const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value;
     let buf = o.clips[key]; if (!buf) { status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); if (g !== gen) return; buf = o.clips[key] = await ctx.decodeAudioData(b); }
     if (g !== gen) return; const [tiny, nano] = sides.map(s => s.lip);
     const ok = await Promise.all([tiny.start({ model: 'tiny', ahead: +$('c-ahead').value, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
@@ -42,7 +50,7 @@ export function Compare(o) {
       else { if (!split) { split = ctx.createChannelSplitter(2); src.connect(split); } split.connect(s.lip.input, speaker === 'a' ? 0 : 1); }
     }
     late = ctx.createDelay(2); late.delayTime.value = D; src.connect(late); late.connect(ctx.destination);
-    const t = ctx.currentTime + 0.05; src.start(t); end = t + D + buf.duration; playing = true;
+    const t = ctx.currentTime + 0.05; src.start(t); end = t + D + buf.duration; playing = true; starting = false;
     $('c-play').innerHTML = '■&nbsp; Stop'; $('c-play').classList.add('on'); status(`Playing. tiny with ${(+$('c-ahead').value).toFixed(2)} s of audio ahead, nano with 0.16 s.`);
   }
   function loop() {
@@ -56,7 +64,7 @@ export function Compare(o) {
     }
   }
   box.addEventListener('toggle', () => {
-    if (!box.open) { if (playing) stop('Stopped.'); return; }
+    if (!box.open) { stop(playing || starting ? 'Stopped.' : null); return; }          // also calls off a play still starting
     setup().catch(() => {}); if (!looping) { looping = true; requestAnimationFrame(loop); }
   });
   const fail = e => { stop('Error: ' + e.message); console.error(e); };

@@ -19,7 +19,7 @@ figure { margin: 0; } figcaption, .caption { font-size: 14px; color: #6b6b6b; } 
 .loading > div { width: min(420px, 80%); text-align: center; } .loading p { margin: 0 0 10px; font-size: 18px; color: #363636; } .loading .small { font-size: 13px; color: #6b6b6b; margin: 10px 0 0; }
 .progress { height: 16px; background: #dbdbdb; border-radius: 9999px; overflow: hidden; } .progress i { display: block; height: 100%; width: 0; background: hsl(204, 86%, 53%); transition: width 0.15s linear; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; margin-top: 16px; font-size: 14px; }
-.controls label { display: inline-flex; align-items: center; gap: 6px; } .controls .button { min-width: 108px; } #play.on { background: #b3261e; }
+.controls label { display: inline-flex; align-items: center; gap: 6px; } .controls .button { min-width: 108px; } #play.on, #c-play.on { background: #b3261e; }
 select { font: inherit; padding: 5px 8px; border: 1px solid #dbdbdb; border-radius: 4px; background: #fff; color: #363636; } input[type=range] { width: 110px; } input[type=file] { font-size: 13px; max-width: 190px; } output { font-variant-numeric: tabular-nums; }
 .status { text-align: center; font-size: 14px; color: #6b6b6b; margin: 10px 0; min-height: 21px; }
 table { border-collapse: collapse; margin: 0 auto; } th, td { padding: 7px 14px; border-bottom: 1px solid #dbdbdb; text-align: left; vertical-align: top; } thead th { border-bottom-width: 2px; color: #363636; }

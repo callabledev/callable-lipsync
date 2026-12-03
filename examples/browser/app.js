@@ -75,9 +75,12 @@ async function init() {
   { const g = ad.meta.groups, c = n => { const o = [0, 0, 0]; for (let i = 0; i < g[n][1]; i++) for (let k = 0; k < 3; k++) o[k] += ad.pts[3 * (g[n][0] + i) + k] / g[n][1]; return o; }; eyes = [c('eyeL'), c('eyeR')]; }
   S.cur.set(rests.tiny); S.rest = rests.tiny; flame.setRest(S.rest, eyes); loop();          // the resting head shows while the model downloads
   S.ctx = new AudioContext(); S.ctx.suspend();          // resumed by the first press of a button
-  S.lip = await LipSyncNode.create(S.ctx, { model: 'tiny', start: false, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
+  const made = LipSyncNode.create(S.ctx, { model: 'tiny', start: false, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
     onprogress: m => { if (S.loading && m.model !== S.loading) return; const total = m.total || MODELS[m.model].total; $('bar').style.width = Math.min(100, 100 * m.bytes / total) + '%'; $('load-text').textContent = m.bytes >= total ? 'Starting the model…' : `Downloading the model: ${(m.bytes / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; },
     onwarning: e => { S.warned = true; status(e.message.includes('ARKit') ? 'The 2D face could not load its shapes (the 3D head works): ' + e.message : e.message); console.warn(e); } });
+  cmp = Compare({ ctx: S.ctx, fd, rests, clips: S.clips, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href, after: made.then(() => {}, () => {}),
+    before: () => { if (S.playing || S.want) stop('Stopped: the comparison below is playing.'); } });          // tiny and nano side by side, in the section below the demo: it works even if the demo's model fails
+  S.lip = await made;
   S.lip.onerror = e => { stop(); status('Error: ' + e.message); console.error(e); };
   shown('tiny');
   const fail = e => { stop(); status('Error: ' + e.message); console.error(e); };
@@ -91,8 +94,6 @@ async function init() {
   for (const id of ['clip', 'speaker', 'ahead']) $(id).onchange = () => { if (id === 'clip') { S.own = null; $('file-name').textContent = ''; } if (S.playing === 'clip' || S.want === 'clip') play().catch(fail); };          // the microphone always runs with no audio ahead
   $('guide').oninput = () => { const v = +$('guide').value; $('guide-v').textContent = v.toFixed(1); S.gain = v / 2; S.lip.set({ expressiveness: v }); };          // at once on the face on show; the head's motion still to be drawn follows the new setting too (it is planned up to a second ahead)
   $('file').onchange = async e => { const fl = e.target.files[0], g = gen; e.target.value = ''; if (!fl) return; try { await audio(); const own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); if (g !== gen) return; S.own = own; $('file-name').textContent = fl.name; $('speaker').value = 'both'; $('clip').value = ''; play().catch(fail); } catch (err) { if (g === gen) status('That file could not be decoded as audio.'); } };          // cleared, so the same file can be picked again
-  cmp = Compare({ ctx: S.ctx, fd, rests, clips: S.clips, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
-    before: () => { if (S.playing || S.want) stop('Stopped: the comparison below is playing.'); } });          // tiny and nano side by side, in the section below the demo
   $('loading').hidden = true; busy(false); $('file').disabled = false; if (!S.warned) status('Ready. Press play (sound on), or talk into your microphone.');          // the buttons work only now, with everything above in place
 }
 function face2d() {          // the 2D face and the weight bars, once the ARKit shape names are known (with the model, or later if its files came late)
