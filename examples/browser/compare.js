@@ -11,7 +11,7 @@ const TOTAL = { tiny: 17.7e6, nano: 2.5e6 };
 //   Returns { stop() }.
 export function Compare(o) {
   const box = $('compare'), sides = ['tiny', 'nano'].map(model => ({ model, canvas: $('c-' + model), rest: o.rests[model], cur: new Float32Array(o.rests[model]), fx: new Float32Array(118), lip: null }));
-  let gen = 0, playing = false, starting = false, src = null, late = null, split = null, end = 0, D = 0, ready = null, looping = false;
+  let gen = 0, playing = false, starting = false, src = null, late = null, split = null, end = 0, D = 0, load = null, looping = false;
   const status = t => { $('c-status').textContent = t; };
   function stop(text) {
     gen++; playing = starting = false;
@@ -19,26 +19,32 @@ export function Compare(o) {
     src = late = split = null; for (const s of sides) if (s.lip) s.lip.stop();
     $('c-play').innerHTML = '▶&nbsp; Play both'; $('c-play').classList.remove('on'); if (text) status(text);
   }
-  function setup() {          // on first opening: the two heads, then the two models (again on the next opening if a model failed to load)
-    if (ready && !sides.some(s => s.lip && s.lip.dead)) return ready;
-    for (const s of sides) if (s.lip && s.lip.dead) { s.lip.dispose(); s.lip = null; ready = null; }          // a worker that died after loading: load its model again
-    if (ready) return ready;
+  // On first opening: the two heads, then the two models. One load at a time: while one runs, opening again waits for it. After it, a model
+  // that failed to load, or whose worker died, loads again on the next opening (the other one stays).
+  function setup() {
+    if (load && !load.done) return load.p;
+    for (const s of sides) if (s.lip && s.lip.dead) { s.lip.dispose(); s.lip = null; }
+    const need = sides.filter(s => !s.lip); if (!need.length) return load.p;
     for (const s of sides) if (!s.view) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
-    const got = { tiny: [0, TOTAL.tiny], nano: [0, TOTAL.nano] };          // [bytes, total] per model, the total as the worker counts it once it says
-    const progress = m => { got[m.model] = [m.bytes, m.total || TOTAL[m.model]]; const b = got.tiny[0] + got.nano[0], total = got.tiny[1] + got.nano[1]; $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; };
-    $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; status('');
-    const attempt = { failed: false };          // a model that loads after the other one failed is disposed at once
-    ready = o.after.then(() => Promise.all(sides.map(async s => {          // after the demo's own model has settled, so tiny downloads once
-      if (s.lip) return;          // still loaded (the other model is the one being loaded again)
+    const a = load = { done: false, failed: false }, got = Object.fromEntries(need.map(s => [s.model, [0, TOTAL[s.model]]]));          // [bytes, total] per model loading, the total as the worker counts it once it says
+    const progress = m => {
+      if (!got[m.model]) return; got[m.model] = [m.bytes, m.total || TOTAL[m.model]]; let b = 0, total = 0; for (const [x, t] of Object.values(got)) { b += x; total += t; }
+      $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
+    };
+    $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; $('c-play').disabled = true; status('');
+    a.p = o.after.then(() => Promise.all(need.map(async s => {          // after the demo's own model has settled, so tiny downloads once
       const lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress });
-      if (attempt.failed) { lip.dispose(); return; }
+      if (a.failed) { lip.dispose(); return; }          // the other model failed: this one goes too
       s.lip = lip; lip.onerror = e => { stop('Error: ' + e.message + (lip.dead ? '. Close and open this section to load the model again.' : '')); if (lip.dead) $('c-play').disabled = true; console.error(e); };
-    }))).then(() => { $('c-loading').hidden = true; $('c-play').disabled = false; status('Ready. Press play (sound on).'); },
-      e => {
-        attempt.failed = true; ready = null; for (const s of sides) if (s.lip) { s.lip.dispose(); s.lip = null; }
-        $('c-loading').hidden = true; status('The comparison could not start: ' + e.message + '. Close and open this section to try again.'); console.error(e); throw e;
-      });
-    return ready;
+    }))).then(() => {
+      a.done = true; $('c-loading').hidden = true;
+      if (sides.some(s => !s.lip || s.lip.dead)) { status('A model stopped while loading. Close and open this section to load it again.'); return; }
+      $('c-play').disabled = false; status('Ready. Press play (sound on).');
+    }, e => {
+      a.done = a.failed = true; for (const s of need) if (s.lip) { s.lip.dispose(); s.lip = null; }
+      $('c-loading').hidden = true; status('The comparison could not start: ' + e.message + '. Close and open this section to try again.'); console.error(e); throw e;
+    });
+    return a.p;
   }
   async function play() {          // an error stops only the play it belongs to, not a later one that replaced it
     o.before(); stop(); starting = true; const g = gen;
