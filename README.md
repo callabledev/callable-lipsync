@@ -352,7 +352,7 @@ requestAnimationFrame(draw);
 <h2 align="center">Links</h2>
 <br/>
 
-- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, your own audio or your microphone, a 3D head and a 2D face
+- [Live demo](https://research.callable.com.ai/lipsync/), and its [source](https://github.com/callabledev/callable-lipsync/tree/main/examples/browser): both models on a recorded conversation, your own audio or your microphone, a 3D head and a 2D face, and tiny and nano side by side (with head motion on or off)
 - [Next to HeadAudio](https://research.callable.com.ai/lipsync/avatar.html), on two TalkingHead avatars
 - [The browser node](https://github.com/callabledev/callable-lipsync/blob/main/js/web.js) and [the TalkingHead adapter](https://github.com/callabledev/callable-lipsync/blob/main/js/talkinghead.js)
 - The ARKit converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/arkit.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/arkit.py)

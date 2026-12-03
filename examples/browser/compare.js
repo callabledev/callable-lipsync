@@ -1,0 +1,69 @@
+// tiny and nano side by side: one LipSyncNode each (each its own worker) on the same audio, at the same moment. The audio
+// plays as late as the slower of the two needs, and each face shows its own frame for what is being heard. "Head motion"
+// off holds the chest, the neck and the body's travel at rest, so only the face moves.
+import { Flame } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { LipSyncNode } from '../../js/web.js';
+const $ = id => document.getElementById(id);
+const MOVE = [100, 101, 102, 106, 107, 108, 115, 116, 117];          // the chest's rotation, the neck's (the head's), the travel
+const TOTAL = { tiny: 17.7e6, nano: 2.5e6 };
+
+// o: { ctx (the page's AudioContext), fd (the FLAME mesh data), rests {tiny, nano}, clips (the page's decoded-audio cache), base, ort, wasmPaths,
+//   before() (called as the comparison starts: the demo above stops) }. Returns { stop() }.
+export function Compare(o) {
+  const box = $('compare'), sides = ['tiny', 'nano'].map(model => ({ model, canvas: $('c-' + model), rest: o.rests[model], cur: new Float32Array(o.rests[model]), fx: new Float32Array(118), lip: null }));
+  let gen = 0, playing = false, src = null, late = null, split = null, end = 0, D = 0, ready = null, looping = false;
+  const status = t => { $('c-status').textContent = t; };
+  function stop(text) {
+    gen++; playing = false;
+    for (const n of [src, late, split]) if (n) { try { if (n === src) n.stop(); } catch (e) { /* not started */ } n.disconnect(); }
+    src = late = split = null; for (const s of sides) if (s.lip) s.lip.stop();
+    $('c-play').innerHTML = '▶&nbsp; Play both'; $('c-play').classList.remove('on'); if (text) status(text);
+  }
+  function setup() {          // once, on first opening: the two heads, then the two models
+    if (ready) return ready;
+    for (const s of sides) { s.flame = new Flame(o.fd); s.view = FlameView(s.canvas, s.flame); }
+    const got = { tiny: 0, nano: 0 }, total = TOTAL.tiny + TOTAL.nano;
+    const progress = m => { got[m.model] = m.bytes; const b = got.tiny + got.nano; $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`; };
+    $('c-loading').hidden = false; status('');
+    ready = Promise.all(sides.map(async s => { s.lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress }); s.lip.onerror = e => { stop('Error: ' + e.message); console.error(e); }; }))
+      .then(() => { $('c-loading').hidden = true; $('c-play').disabled = false; status('Ready. Press play (sound on).'); },
+        e => { $('c-loading').hidden = true; status('The comparison could not start: ' + e.message); console.error(e); for (const s of sides) if (s.lip) s.lip.dispose(); throw e; });
+    return ready;
+  }
+  async function play() {
+    o.before(); stop(); const g = gen, ctx = o.ctx; await ctx.resume(); const key = $('c-clip').value;
+    let buf = o.clips[key]; if (!buf) { status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); if (g !== gen) return; buf = o.clips[key] = await ctx.decodeAudioData(b); }
+    if (g !== gen) return; const [tiny, nano] = sides.map(s => s.lip);
+    const ok = await Promise.all([tiny.start({ model: 'tiny', ahead: +$('c-ahead').value, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
+    if (!ok.every(Boolean)) return stop();
+    D = Math.max(tiny.delay, nano.delay); const speaker = $('c-speaker').value;
+    src = ctx.createBufferSource(); src.buffer = buf;
+    for (const s of sides) {          // the models hear the speaker the avatars voice, and you hear both, as late as the slower model's frames
+      if (speaker === 'both' || buf.numberOfChannels < 2) src.connect(s.lip.input);
+      else { if (!split) { split = ctx.createChannelSplitter(2); src.connect(split); } split.connect(s.lip.input, speaker === 'a' ? 0 : 1); }
+    }
+    late = ctx.createDelay(2); late.delayTime.value = D; src.connect(late); late.connect(ctx.destination);
+    const t = ctx.currentTime + 0.05; src.start(t); end = t + D + buf.duration; playing = true;
+    $('c-play').innerHTML = '■&nbsp; Stop'; $('c-play').classList.add('on'); status(`Playing. tiny with ${(+$('c-ahead').value).toFixed(2)} s of audio ahead, nano with 0.16 s.`);
+  }
+  function loop() {
+    if (!box.open) { looping = false; return; } requestAnimationFrame(loop);
+    const head = $('c-head').checked, now = playing ? sides[0].lip.now() : 0;
+    if (playing && now > end + 0.3) stop('Finished. Press play to run it again: tiny\'s head, eyes and blinks are drawn anew every time, nano\'s motion is the same on every run.');
+    for (const s of sides) {
+      if (playing) { const x = s.lip.frame(now - D + s.lip.delay); if (x) s.cur.set(x); }          // the frame for the audio heard now: it entered both models D s ago
+      const f = s.fx; f.set(s.cur); if (!head) for (const k of MOVE) f[k] = s.rest[k];
+      s.flame.blend(f); s.view.draw(f);
+    }
+  }
+  box.addEventListener('toggle', () => {
+    if (!box.open) { if (playing) stop('Stopped.'); return; }
+    setup().catch(() => {}); if (!looping) { looping = true; requestAnimationFrame(loop); }
+  });
+  const fail = e => { stop('Error: ' + e.message); console.error(e); };
+  $('c-play').onclick = () => (playing ? stop('Stopped.') : play().catch(fail));
+  for (const id of ['c-clip', 'c-speaker', 'c-ahead']) $(id).onchange = () => { if (playing) play().catch(fail); };
+  for (const a of document.querySelectorAll('a[href="#compare"]')) a.addEventListener('click', () => { box.open = true; });
+  if (location.hash === '#compare') box.open = true;
+  if (box.open) box.dispatchEvent(new Event('toggle'));
+  return { stop: () => { if (playing) stop('Stopped: the demo above is playing.'); else stop(); } };
+}

@@ -40,3 +40,6 @@ footer { background: #fafafa; padding: 32px 0; margin-top: 32px; text-align: cen
 .bench-notes { max-width: 760px; margin: 10px auto 0; padding-left: 20px; text-align: left; } .bench-notes li { margin-bottom: 4px; }
 #benchmarks .container.wide { max-width: 1220px; } .bench th, .bench td { padding: 6px 7px; }
 .bench td.ahead { white-space: normal; min-width: 92px; }
+details.compare { max-width: none; margin: 0; font-size: 16px; } details.compare > summary { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 22px; font-weight: 600; color: #363636; padding: 10px 0; } details.compare[open] > summary { margin-bottom: 14px; }
+.controls label.check { gap: 5px; cursor: pointer; } .controls input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #363636; }
+@media (max-width: 760px) { .compare .stage { grid-template-columns: 1fr 1fr; gap: 8px; } .compare .canvas { height: 40vh; min-height: 220px; } .compare figcaption { font-size: 12.5px; } details.compare > summary { font-size: 19px; } }

@@ -1,13 +1,13 @@
 // The demo: the package's LipSyncNode on a recorded conversation, your own audio file or your microphone. The
 // conversation plays a little late (the audio the model hears before a frame is due); the frames drive both faces.
-import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js';
+import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js'; import { Compare } from './compare.js';
 const $ = id => document.getElementById(id);
 // the two models (nano: face, jaw and head rotation only, always 0.16 s of audio ahead); the folder with them
 let ad = null;          // the 2D face's data
 const MODELS = { tiny: { rest: 'assets/rest.json', total: 17.7e6 }, nano: { rest: 'assets/rest_nano.json', total: 2.5e6 } }, BASE = new URL('../../models/', import.meta.url).href;
 const BARS = ['jawOpen', 'mouthFunnel', 'mouthPucker', 'mouthClose', 'mouthSmileLeft', 'mouthSmileRight', 'mouthLowerDownLeft', 'mouthUpperUpLeft', 'mouthStretchLeft', 'browInnerUp', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookInLeft', 'eyeLookOutLeft', 'eyeLookUpLeft', 'eyeLookDownLeft'];
 const S = { ctx: null, lip: null, clips: {}, src: null, late: null, mic: null, micNode: null, t: 0, end: 0, playing: false, model: 'tiny', want: null, cur: new Float32Array(118), fx: new Float32Array(118), gain: 1, rest: null, tick: 0 };
-let flame, view, face, bars = [], rests = {}, eyes = null, keep = null; const wg = new Float32Array(51), cw = new Float32Array(51);          // cw: the weights on show
+let flame, view, face, bars = [], rests = {}, eyes = null, keep = null, cmp = null; const wg = new Float32Array(51), cw = new Float32Array(51);          // cw: the weights on show
 
 function status(t) { $('status').textContent = t; }
 function busy(on) { for (const id of ['play', 'mic']) $(id).disabled = on; }
@@ -36,7 +36,7 @@ async function begin(playback, g, ahead) {          // a new stream on the model
   const L = S.lip; $('s-ahead').textContent = (model === 'nano' ? 0.16 : ahead).toFixed(2) + ' s' + (playback ? '' : ' (microphone)'); $('s-delay-label').textContent = playback ? 'Playback delayed by' : 'Face behind your voice'; $('s-delay').textContent = `${Math.round(L.delay * 1000)} ms`; return true;
 }
 async function play() {
-  stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
+  stop(); if (cmp) cmp.stop(); S.want = 'clip'; const g = gen, ctx = await audio(), speaker = $('speaker').value; let buf;
   try { buf = S.own || await clip($('clip').value || 'audio/talk_997.mp3'); } catch (e) { if (g !== gen) return; throw e; }          // a clip that failed after a later press: that press goes on
   if (g !== gen || !await begin(true, g, +$('ahead').value)) return; const L = S.lip;
   const src = ctx.createBufferSource(); src.buffer = buf; S.src = src;
@@ -47,7 +47,7 @@ async function play() {
   $('play').innerHTML = '■&nbsp; Stop'; $('play').classList.add('on'); status(S.own ? 'Playing your audio.' : 'Playing.');
 }
 async function mic() {
-  stop(); S.want = 'mic'; const g = gen, ctx = await audio(); let m;
+  stop(); if (cmp) cmp.stop(); S.want = 'mic'; const g = gen, ctx = await audio(); let m;
   try { m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { if (g === gen) { S.want = null; status('No microphone: ' + e.message); } return; }
   if (g !== gen) { m.getTracks().forEach(t => t.stop()); return; } S.mic = m; m.getAudioTracks()[0].onended = () => { if (g === gen) stop('The microphone stopped (unplugged, or its permission was taken back).'); };
   if (!await begin(false, g, 0)) return; S.micNode = ctx.createMediaStreamSource(S.mic); S.micNode.connect(S.lip.input); S.playing = 'mic';
@@ -91,6 +91,8 @@ async function init() {
   for (const id of ['clip', 'speaker', 'ahead']) $(id).onchange = () => { if (id === 'clip') { S.own = null; $('file-name').textContent = ''; } if (S.playing === 'clip' || S.want === 'clip') play().catch(fail); };          // the microphone always runs with no audio ahead
   $('guide').oninput = () => { const v = +$('guide').value; $('guide-v').textContent = v.toFixed(1); S.gain = v / 2; S.lip.set({ expressiveness: v }); };          // at once on the face on show; the head's motion still to be drawn follows the new setting too (it is planned up to a second ahead)
   $('file').onchange = async e => { const fl = e.target.files[0], g = gen; e.target.value = ''; if (!fl) return; try { await audio(); const own = await S.ctx.decodeAudioData(await fl.arrayBuffer()); if (g !== gen) return; S.own = own; $('file-name').textContent = fl.name; $('speaker').value = 'both'; $('clip').value = ''; play().catch(fail); } catch (err) { if (g === gen) status('That file could not be decoded as audio.'); } };          // cleared, so the same file can be picked again
+  cmp = Compare({ ctx: S.ctx, fd, rests, clips: S.clips, base: BASE, ort: new URL('./vendor/ort.wasm.min.mjs', import.meta.url).href, wasmPaths: new URL('./vendor/', import.meta.url).href,
+    before: () => { if (S.playing || S.want) stop('Stopped: the comparison below is playing.'); } });          // tiny and nano side by side, in the section below the demo
   $('loading').hidden = true; busy(false); $('file').disabled = false; if (!S.warned) status('Ready. Press play (sound on), or talk into your microphone.');          // the buttons work only now, with everything above in place
 }
 function face2d() {          // the 2D face and the weight bars, once the ARKit shape names are known (with the model, or later if its files came late)
