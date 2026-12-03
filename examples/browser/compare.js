@@ -31,8 +31,8 @@ export function Compare(o) {
       if (a !== load || !got[m.model]) return; got[m.model] = [m.bytes, m.total || TOTAL[m.model]]; let b = 0, total = 0; for (const [x, t] of Object.values(got)) { b += x; total += t; }
       $('c-bar').style.width = Math.min(100, 100 * b / total) + '%'; $('c-load-text').textContent = b >= total ? 'Starting the models…' : `Downloading the models: ${(b / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
     };
-    $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Downloading the models…'; $('c-loading').hidden = false; $('c-play').disabled = true; status('');
-    a.p = o.after.then(() => Promise.allSettled(need.map(async s => {          // after the demo's own model has settled (so tiny downloads once), and done only once every model has
+    $('c-bar').style.width = '0%'; $('c-load-text').textContent = 'Waiting for the demo above to load its model…'; $('c-loading').hidden = false; $('c-play').disabled = true; status('');
+    a.p = o.after.then(() => { if (a === load) $('c-load-text').textContent = 'Downloading the models…'; }).then(() => Promise.allSettled(need.map(async s => {          // after the demo's own model has settled (so tiny downloads once), and done only once every model has
       const lip = await LipSyncNode.create(o.ctx, { model: s.model, start: false, arkit: false, base: o.base, ort: o.ort, wasmPaths: o.wasmPaths, onprogress: progress });
       s.lip = lip; lip.onerror = e => { stop('Error: ' + e.message + (lip.dead ? '. Close and open this section to load the model again.' : '')); if (lip.dead) $('c-play').disabled = true; console.error(e); };
     }))).then(results => {
@@ -56,7 +56,7 @@ export function Compare(o) {
     let buf = o.clips[key]; if (!buf) { status('Loading the audio…'); const b = await (await fetch(key)).arrayBuffer(); if (g !== gen) return; buf = o.clips[key] = await ctx.decodeAudioData(b); }
     if (g !== gen) return; const [tiny, nano] = sides.map(s => s.lip);
     const ok = await Promise.all([tiny.start({ model: 'tiny', ahead, seed: null }), nano.start({ model: 'nano' })]); if (g !== gen) return;
-    if (!ok.every(Boolean)) return stop();
+    if (!ok.every(Boolean)) return stop('Stopped.');
     D = Math.max(tiny.delay, nano.delay); const speaker = $('c-speaker').value;
     src = ctx.createBufferSource(); src.buffer = buf;
     for (const s of sides) {          // the models hear the speaker the avatars voice, and you hear both, as late as the slower model's frames
