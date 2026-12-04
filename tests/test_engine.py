@@ -7,8 +7,9 @@ import numpy as np
 import pytest
 
 from callable_lipsync import AHEAD, LAYOUT, Arkit, LipSync, animate
+from callable_lipsync.arkit import _data_path
 
-ROOT = Path(__file__).resolve().parent.parent
+ARKIT_JS = next((d / "js" / "arkit.js" for d in Path(__file__).resolve().parents if (d / "js" / "arkit.js").exists()), None)          # the source tree's (CI runs these tests from a copy, against the installed package)
 
 
 def speech_like(seconds=3.0, seed=0):
@@ -81,11 +82,11 @@ def test_arkit_own_rest_and_old_options():
         Arkit("tiny", jaw=0.35)
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/arkit.js")
 def test_arkit_python_and_javascript_agree(tmp_path):
     f = np.concatenate([animate(speech_like(), model=m, seed=2) for m in ("tiny", "nano")]).astype(np.float32); f.tofile(tmp_path / "f.f32"); n = len(f) // 2
-    q = lambda p: json.dumps(str(p)); data = ROOT / "models" / "arkit"          # paths as JS string literals (any platform's)
-    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Arkit }} from {q((ROOT / "js" / "arkit.js").as_uri())};
+    q = lambda p: json.dumps(str(p)); data = _data_path()          # paths as JS string literals (any platform's); the data the Python side reads
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Arkit }} from {q(ARKIT_JS.as_uri())};
 const meta = JSON.parse(readFileSync({q(data / "arkit.json")}, 'utf8')), b = readFileSync({q(data / "arkit.bin")}), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), out = new Float32Array(F.length / 118 * 51);
 for (const [model, i0, i1] of [['tiny', 0, {n}], ['nano', {n}, F.length / 118]]) {{ const a = new Arkit(meta, buf, {{ model }}); for (let i = i0; i < i1; i++) out.set(a.convert(F.subarray(i * 118, i * 118 + 118)), i * 51); }}
