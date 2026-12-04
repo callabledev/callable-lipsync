@@ -212,7 +212,7 @@ model = LipSync("tiny", ahead=0.64)    # or "nano"
 for chunk in audio_stream:             # float32, 16 kHz mono, any chunk size
     frames = model(chunk)              # (n, 118)</code></pre>
     <div class="text">
-      <p>Frames are <a href="https://flame.is.tue.mpg.de/">FLAME 2023 Open</a> parameters, rotations as axis-angle. If your avatar is rigged with ARKit blendshapes, the converter in both packages (<code>Arkit</code>) turns a frame into the 51 ARKit weights; the 2D face above is drawn from nothing else. The weights reproduce about three quarters of the face's motion, so treat them as a starting point. Other settings: <code>expressiveness</code> (1 to 3, how strongly head and eyes react to the speech) and <code>seed</code> (same seed and audio give the same motion). nano ignores these: it fills expression, jaw and neck, and leaves the chest, eyes and travel at zero.</p>
+      <p>Frames are <a href="https://flame.is.tue.mpg.de/">FLAME 2023 Open</a> parameters, rotations as axis-angle. If your avatar is rigged with ARKit blendshapes, the converter in both packages (<code>Arkit</code>) turns a frame into the 51 ARKit weights; the 2D face above is drawn from nothing else. The weights are fitted so that ARKit rigs' lips, eyelids and brows move as the FLAME face's do. Other settings: <code>expressiveness</code> (1 to 3, how strongly head and eyes react to the speech) and <code>seed</code> (same seed and audio give the same motion). nano ignores these: it fills expression, jaw and neck, and leaves the chest, eyes and travel at zero.</p>
     </div>
   </div>
 </section>
