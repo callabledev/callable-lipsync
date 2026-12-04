@@ -22,13 +22,13 @@ function rotation(x, y, z, R) {          // axis-angle -> row-major 3x3
 }
 
 // One of the two solves: the weights in 0..1 that minimise w.H.w / 2 - b.w with b = G f, exactly (an active-set solve,
-// started from where the last frame's ended; the answer does not depend on the start).
+// started from which weights sat at 0 or 1 in the last frame; the answer does not depend on the start).
 class Box {
   constructor(H, G, m, nf) { this.H = H; this.G = G; this.m = m; this.nf = nf; this.b = new Float64Array(m); this.w = new Float64Array(m); this.z = new Float64Array(m); this.lo = new Uint8Array(m).fill(1); this.hi = new Uint8Array(m); this.L = new Float64Array(m * m); this.rhs = new Float64Array(m); }
   solve(f) {
     const { H, G, b, w, z, lo, hi, m, nf, L, rhs } = this, tol = 1e-9, ix = [];
     for (let a = 0; a < m; a++) { let s = 0; for (let k = 0; k < nf; k++) s += G[a * nf + k] * f[k]; b[a] = s; }
-    for (let i = 0; i < m; i++) w[i] = hi[i] ? 1 : lo[i] ? 0 : w[i];
+    for (let i = 0; i < m; i++) w[i] = hi[i] ? 1 : 0;          // the free weights start at 0, as in Python: never from a last frame's NaN
     for (let it = 0; it < 20 * m; it++) {
       for (;;) {          // the best weights with the bound ones held; walk towards them until none leaves 0..1
         ix.length = 0; for (let i = 0; i < m; i++) if (!lo[i] && !hi[i]) ix.push(i); const q = ix.length; if (!q) break;
