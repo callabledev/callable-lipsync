@@ -1,7 +1,15 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from callable_lipsync import AHEAD, LAYOUT, Arkit, LipSync, animate
+from callable_lipsync.arkit import _data_path
+
+ARKIT_JS = next((d / "js" / "arkit.js" for d in Path(__file__).resolve().parents if (d / "js" / "arkit.js").exists()), None)          # the source tree's (CI runs these tests from a copy, against the installed package)
 
 
 def speech_like(seconds=3.0, seed=0):
@@ -52,12 +60,37 @@ def test_frames_arrive_when_promised():
 def test_arkit_weights(model):
     f = animate(speech_like(), model=model, seed=1); a = Arkit(model); w = a(f)
     assert w.shape == (len(f), 51) and len(a.names) == 51 and w.min() >= 0 and w.max() <= 1
-    jaw = w[:, a.index["jawOpen"]]
-    assert np.corrcoef(jaw, np.clip(f[:, 103] - a.rest[103], 0, None))[0, 1] > 0.99          # jawOpen is the jaw
-    assert np.abs(a(a.rest)).max() < 1e-6          # the resting face is all zeros
+    assert np.corrcoef(w[:, a.index["jawOpen"]], f[:, 103])[0, 1] > 0.99          # jawOpen follows the jaw
+    mouth = [i for i, n in enumerate(a.names) if n.startswith(("jaw", "mouth")) or n == "cheekPuff"]
+    assert np.abs(a(a.rest)[mouth]).max() < 1e-6 and a(a.rest).max() < 0.1          # the resting face: the mouth all zeros, the eyes a little narrower than when talking
     assert np.array_equal(a(f[7]), w[7]) and np.array_equal(Arkit(model)(f[::-1])[::-1], w)          # a frame's weights do not depend on the frames before it
 
 
-def test_arkit_eyes_and_jaw_scale():
-    a = Arkit("tiny"); f = np.tile(a.rest, (3, 1)).astype(np.float32); f[1, 103] += 0.35; f[2, 109] = 0.25; w = a(f)
-    assert w[1, a.index["jawOpen"]] == pytest.approx(1.0) and w[2, a.index["eyeLookDownLeft"]] == pytest.approx(0.5) and w[2, a.index["eyeLookUpLeft"]] == 0
+def test_arkit_jaw_and_eyes():
+    a = Arkit("tiny"); f = np.tile(a.rest, (4, 1)).astype(np.float32); f[1, 103] += 0.1; f[2, 103] += 0.35; f[3, 109] = 0.25; w = a(f)
+    jaw = w[:, a.index["jawOpen"]]
+    assert 0.15 < jaw[1] < 0.45 and jaw[2] > 0.8 and w[1:3, a.index["mouthClose"]].max() < 0.1          # opening the jaw opens the mouth on a rig: 0.1 rad is a talking mouth, 0.35 nearly all the way
+    pairs = [(a.index[n], a.index[n.replace("Left", "Right")]) for n in a.names if n.endswith("Left") and n.startswith("mouth")]
+    assert max(abs(w[1, i] - w[1, j]) for i, j in pairs) < 0.03          # the jaw moves both sides alike: so do the weights (up to the face's own slight asymmetry)
+    assert w[3, a.index["eyeLookDownLeft"]] == pytest.approx(0.5) and w[3, a.index["eyeLookUpLeft"]] == 0
+
+
+def test_arkit_own_rest_and_old_options():
+    a = Arkit("tiny"); own = a.rest.copy(); own[109] = 0.0
+    assert np.abs(Arkit(rest=own)(own)).max() < 1e-6          # with your own resting face, that face is all zeros, eyes included
+    with pytest.warns(DeprecationWarning):
+        Arkit("tiny", jaw=0.35)
+
+
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/arkit.js")
+def test_arkit_python_and_javascript_agree(tmp_path):
+    f = np.concatenate([animate(speech_like(), model=m, seed=2) for m in ("tiny", "nano")]).astype(np.float32); f.tofile(tmp_path / "f.f32"); n = len(f) // 2
+    q = lambda p: json.dumps(str(p)); data = _data_path()          # paths as JS string literals (any platform's); the data the Python side reads
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Arkit }} from {q(ARKIT_JS.as_uri())};
+const meta = JSON.parse(readFileSync({q(data / "arkit.json")}, 'utf8')), b = readFileSync({q(data / "arkit.bin")}), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), out = new Float32Array(F.length / 118 * 51);
+for (const [model, i0, i1] of [['tiny', 0, {n}], ['nano', {n}, F.length / 118]]) {{ const a = new Arkit(meta, buf, {{ model }}); for (let i = i0; i < i1; i++) out.set(a.convert(F.subarray(i * 118, i * 118 + 118)), i * 51); }}
+writeFileSync({q(tmp_path / "w.f32")}, Buffer.from(out.buffer));"""
+    (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
+    got = np.fromfile(tmp_path / "w.f32", np.float32).reshape(-1, 51)
+    assert np.abs(got - np.concatenate([Arkit("tiny")(f[:n]), Arkit("nano")(f[n:])])).max() < 1e-5

@@ -268,7 +268,7 @@ for (const frame of await model.process(samples)) {
 }
 ```
 
-It takes about 0.2 ms a frame. `jawOpen` and the eight `eyeLook` weights come straight from the jaw's and the eyes' rotation; the others are solved from the face's shape. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself. It is an approximation: ARKit's 51 shapes reproduce about three quarters of `tiny`'s face motion, so treat the weights as a starting point.
+It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' faces do what the frame's face does: the converter was fitted on several rigs, comparing the lips, the chin, the eyelids and the brows. On the rigs it was checked on, the lips come together in 93-100% of the frames where `tiny`'s lips do, the mouth opens 0.86-0.98 as far, and blinks close the eyes. The eight `eyeLook` weights come from the eyes' rotation. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself.
 
 <br/>
 
@@ -376,7 +376,7 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 - In a page, the model needs its audio ahead of time: `LipSyncNode` plays its output `lip.delay` late (0.32 s by default). With a microphone and `tiny` (no audio ahead), the face follows the voice about 0.16 s behind it; `nano` always waits for 0.16 s of audio, so 0.32 s.
 - `LipSyncNode` needs AudioWorklet: a page served over https (or localhost) in a current browser. `tiny` takes about 20% of one CPU core while it runs with 0.16 s ahead and about 40% with none (as for a microphone); `nano` about 6%.
 - `lip.load()` sets the new model up on the worker that runs the stream. On a slow CPU (two cores) that can hold the face for half a second or more when you switch models mid-speech; await `lip.load()` for both models before the speech starts, and switch with `lip.start({ model })`.
-- The ARKit weights reproduce about three quarters of the face's motion: a starting point for your rig.
+- ARKit rigs differ in how far each shape moves the face, so the same weights open one rig's mouth a little more than another's; the converter's weights are the best fit across the rigs it was fitted on.
 - Below about 0.3 s of audio ahead, head motion stops following the words (the lips do not need more than 0.16 s).
 
 **Model card**

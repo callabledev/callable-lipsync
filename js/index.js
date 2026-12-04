@@ -8,7 +8,7 @@ import { Engine } from './engine.js';
 export { Engine };
 export { Arkit } from './arkit.js';
 
-export const VERSION = '0.3.1';          // this package's version (kept equal to package.json's by the tests)
+export const VERSION = '0.4.0';          // this package's version (kept equal to package.json's by the tests)
 export const SAMPLE_RATE = 16000, FPS = 25, FRAME = 640;
 // what the 118 numbers of a frame are: [first, one past the last]. Rotations are axis-angle, in radians.
 export const LAYOUT = { expression: [0, 100], chest: [100, 103], jaw: [103, 106], neck: [106, 109], leftEye: [109, 112], rightEye: [112, 115], travel: [115, 118] };

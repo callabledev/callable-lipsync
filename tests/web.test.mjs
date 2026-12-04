@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Resampler } from '../js/resample.js';
 import { VERSION } from '../js/index.js';
+import { Arkit } from '../js/arkit.js';
 import { bundle } from '../scripts/build_web.mjs';
 
 const tone = (hz, rate, n, phase = 0) => Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * hz * i / rate + phase));
@@ -56,4 +57,12 @@ test('the built-in worker code runs: it defines the modules and listens for mess
   const dir = mkdtempSync(join(tmpdir(), 'lipsync-')), file = join(dir, 'worker.mjs'), { pathToFileURL } = await import('node:url'); writeFileSync(file, WORKER);
   const g = globalThis, saved = [g.self, g.postMessage]; g.self = g; g.postMessage = () => {};
   try { await import(pathToFileURL(file).href); assert.equal(typeof g.onmessage, 'function'); } finally { [g.self, g.postMessage] = saved; delete g.onmessage; rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a frame with a NaN gives NaN weights and the next frames are solved as before (no stall)', { timeout: 10000 }, () => {
+  const b = readFileSync(new URL('../models/arkit/arkit.bin', import.meta.url)), meta = JSON.parse(readFileSync(new URL('../models/arkit/arkit.json', import.meta.url), 'utf8'));
+  const make = () => new Arkit(meta, b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), a = make();
+  const f = Float64Array.from(a.rest); f[103] += 0.2; f[5] += 1.5; const g = f.slice(); g[0] = NaN; const h = Float64Array.from(a.rest); h[103] += 0.02; h[1] -= 2; h[7] += 1;
+  a.convert(f); assert.ok(Number.isNaN(a.convert(g)[a.index.jawOpen]));
+  assert.deepEqual(Array.from(a.convert(h)), Array.from(make().convert(h)));          // a frame after it stalled the solve before
 });
