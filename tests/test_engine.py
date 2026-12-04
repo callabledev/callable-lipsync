@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -73,15 +74,22 @@ def test_arkit_jaw_and_eyes():
     assert w[3, a.index["eyeLookDownLeft"]] == pytest.approx(0.5) and w[3, a.index["eyeLookUpLeft"]] == 0
 
 
+def test_arkit_own_rest_and_old_options():
+    a = Arkit("tiny"); own = a.rest.copy(); own[109] = 0.0
+    assert np.abs(Arkit(rest=own)(own)).max() < 1e-6          # with your own resting face, that face is all zeros, eyes included
+    with pytest.warns(DeprecationWarning):
+        Arkit("tiny", jaw=0.35)
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 def test_arkit_python_and_javascript_agree(tmp_path):
     f = np.concatenate([animate(speech_like(), model=m, seed=2) for m in ("tiny", "nano")]).astype(np.float32); f.tofile(tmp_path / "f.f32"); n = len(f) // 2
-    js = (ROOT / "js" / "arkit.js").as_uri(); data = ROOT / "models" / "arkit"
-    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Arkit }} from '{js}';
-const meta = JSON.parse(readFileSync('{data / "arkit.json"}', 'utf8')), b = readFileSync('{data / "arkit.bin"}'), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-const F = new Float32Array(readFileSync('{tmp_path / "f.f32"}').buffer.slice(0)), out = new Float32Array(F.length / 118 * 51);
+    q = lambda p: json.dumps(str(p)); data = ROOT / "models" / "arkit"          # paths as JS string literals (any platform's)
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Arkit }} from {q((ROOT / "js" / "arkit.js").as_uri())};
+const meta = JSON.parse(readFileSync({q(data / "arkit.json")}, 'utf8')), b = readFileSync({q(data / "arkit.bin")}), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), out = new Float32Array(F.length / 118 * 51);
 for (const [model, i0, i1] of [['tiny', 0, {n}], ['nano', {n}, F.length / 118]]) {{ const a = new Arkit(meta, buf, {{ model }}); for (let i = i0; i < i1; i++) out.set(a.convert(F.subarray(i * 118, i * 118 + 118)), i * 51); }}
-writeFileSync('{tmp_path / "w.f32"}', Buffer.from(out.buffer));"""
+writeFileSync({q(tmp_path / "w.f32")}, Buffer.from(out.buffer));"""
     (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
     got = np.fromfile(tmp_path / "w.f32", np.float32).reshape(-1, 51)
     assert np.abs(got - np.concatenate([Arkit("tiny")(f[:n]), Arkit("nano")(f[n:])])).max() < 1e-5

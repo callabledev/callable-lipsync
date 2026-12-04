@@ -15,6 +15,7 @@ rotation. The head, neck and chest rotations and the travel are not blendshapes:
 the frame itself.
 """
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -69,11 +70,14 @@ def _box(H, b, start=None, tol=1e-9):
 class Arkit:
     """The converter for one model's frames.
 
-    model       "tiny" or "nano": whose resting face the weights are measured from (or `rest`: your own frame of 118)
+    model       "tiny" or "nano": whose resting face the weights are measured from (or `rest`: your own frame of 118,
+                whose eyes then count as open: the eyelid weights are measured from them)
     look_range  the eye rotation, in radians, that counts as an eyeLook weight of 1
     """
 
-    def __init__(self, model="tiny", rest=None, look_range=0.5):
+    def __init__(self, model="tiny", rest=None, look_range=0.5, jaw=None, ridge=None):
+        if jaw is not None or ridge is not None:
+            warnings.warn("callable-lipsync: Arkit's jaw and ridge options are no longer used (the converter is fitted on ARKit rigs)", DeprecationWarning, stacklevel=2)
         p = _data_path(); meta = json.loads((p / "arkit.json").read_text()); buf = (p / "arkit.bin").read_bytes()
         for k, a in meta["arrays"].items():
             setattr(self, "_" + k, np.frombuffer(buf, a["dtype"], int(np.prod(a["shape"])), a["offset"]).reshape(a["shape"]).astype(np.float64))
@@ -83,7 +87,7 @@ class Arkit:
         self.rest = np.asarray(meta["rest"][model] if rest is None else rest, np.float64)
         self.look_range = look_range
         self._pts = {k: i for i, k in enumerate(meta["points"])}; self._mouth, self._upper = list(meta["mouth"]), list(meta["upper"])
-        self._offset = np.asarray(meta["eye_offset"][model if model in meta["eye_offset"] else "tiny"], np.float64)
+        self._offset = np.asarray(meta["eye_offset"][model], np.float64) if rest is None else np.zeros(len(meta["eye_offset"]["tiny"]))          # the model's usual open eyes against its resting face; your own rest's eyes are open
         r = self._points(self.rest[None])[0]; self._r = r
         self._s = 50.0 / np.linalg.norm(r[self._pts["CL"]] - r[self._pts["CR"]])          # mm on a 50 mm mouth, per metre
         self._e = float(meta["eye_unit"])          # eyelids: a full blink = 9, per metre

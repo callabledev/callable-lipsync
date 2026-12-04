@@ -26,7 +26,7 @@ export declare class Engine {
   push(samples: Float32Array): void;
   step(): Promise<{ index: number; data: Float32Array }[]>;
 }
-export interface ArkitOptions { model?: ModelName; rest?: ArrayLike<number> | null; base?: string | null; load?: Load | null; jaw?: number; lookRange?: number }
+export interface ArkitOptions { model?: ModelName; rest?: ArrayLike<number> | null; base?: string | null; load?: Load | null; lookRange?: number }
 /** Frames as the 51 ARKit blendshape weights. */
 export declare class Arkit {
   static load(options?: ArkitOptions): Promise<Arkit>;

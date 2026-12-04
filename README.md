@@ -268,7 +268,7 @@ for (const frame of await model.process(samples)) {
 }
 ```
 
-It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' faces do what the frame's face does: the converter was fitted on several rigs, comparing the lips, the chin, the eyelids and the brows. On the rigs it was checked on, the lips come together in 92-100% of the frames where `tiny`'s lips do, the mouth opens 0.86-0.98 as far, and blinks close the eyes. The eight `eyeLook` weights come from the eyes' rotation. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself.
+It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' faces do what the frame's face does: the converter was fitted on several rigs, comparing the lips, the chin, the eyelids and the brows. On the rigs it was checked on, the lips come together in 93-100% of the frames where `tiny`'s lips do, the mouth opens 0.86-0.98 as far, and blinks close the eyes. The eight `eyeLook` weights come from the eyes' rotation. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself.
 
 <br/>
 

@@ -49,7 +49,8 @@ class Box {
 }
 
 export class Arkit {
-  // options: model 'tiny' or 'nano' (whose resting face the weights are measured from) or rest (your own frame of 118);
+  // options: model 'tiny' or 'nano' (whose resting face the weights are measured from) or rest (your own frame of 118,
+  // whose eyes then count as open);
   // base: URL of the folder with arkit.json and arkit.bin (browser); load: your own (name) => ArrayBuffer;
   // lookRange: the eye rotation, in radians, that counts as an eyeLook weight of 1
   static async load({ model = 'tiny', base = null, load = null, ...options } = {}) {
@@ -60,7 +61,7 @@ export class Arkit {
     const d = {}; for (const [k, a] of Object.entries(meta.arrays)) { const n = a.shape.reduce((x, y) => x * y, 1); d[k] = Float64Array.from(new Float32Array(buf, a.offset, n)); }
     Object.assign(this, d); this.names = meta.names; this.index = Object.fromEntries(this.names.map((n, i) => [n, i])); this.lookRange = lookRange;
     this.rest = Float64Array.from(rest || meta.rest[model]); this.np = meta.points.length; this.pt = Object.fromEntries(meta.points.map((n, i) => [n, i]));
-    this.mouth = meta.mouth; this.upper = meta.upper; this.offset = Float64Array.from(meta.eye_offset[model] || meta.eye_offset.tiny); this.e = meta.eye_unit;
+    this.mouth = meta.mouth; this.upper = meta.upper; this.offset = rest ? new Float64Array(meta.eye_offset.tiny.length) : Float64Array.from(meta.eye_offset[model]); this.e = meta.eye_unit;
     this.v = new Float64Array(this.np * 3); this.R = new Float64Array(9); this.r = Float64Array.from(this.points(this.rest));
     const r = this.r, cl = 3 * this.pt.CL, cr = 3 * this.pt.CR; this.s = 50 / Math.hypot(r[cl] - r[cr], r[cl + 1] - r[cr + 1], r[cl + 2] - r[cr + 2]);          // mm on a 50 mm mouth, per metre
     this.fm = new Float64Array(3 * MOUTH_PTS.length + 3); this.fu = new Float64Array(3 * EYE_PTS.length + 2);
