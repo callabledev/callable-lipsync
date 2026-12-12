@@ -6,8 +6,10 @@
 import { TalkingHead } from 'talkinghead';
 import { NeutralToneMapping } from 'three';
 import { LipSyncNode } from '../../js/web.js';
+import { VERSION } from '../../js/index.js';
 import { driveTalkingHead } from '../../js/talkinghead.js';
 const $ = id => document.getElementById(id), HA = 'https://cdn.jsdelivr.net/npm/@met4citizen/headaudio@1.1.0/dist/', HA_LEAD = 0.1, AVATAR = 'assets/avatar.glb';
+$('version').textContent = `callable-lipsync ${VERSION}`;
 const MODELS = { tiny: 17.7e6, nano: 2.5e6 }, BASE = new URL('../../models/', import.meta.url).href;
 const S = { ctx: null, lip: null, ha: null, heads: [], clips: {}, nodes: [], mic: null, playing: null, want: null, end: 0, own: null };
 let gen = 0, loads = 0;          // gen: which press of a button is current (setup that a later press replaced stops where it is); loads: downloads running
