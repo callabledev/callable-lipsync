@@ -162,7 +162,7 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | Model | Size | Audio ahead | Runs on | Head | Multiface score | Lip error, Callable held-out (mm) | Lip error, VOCASET (×10⁻⁵ m²) | Timing on Multiface (ms) | Lips close on p/b/m (real 92%) | SyncNet confidence | Lip-reading error |
 |---|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | *Real speech* |  |  |  |  | *0.00* | *0.0* | *0.0* | *0* | *92%* | – | – |
-| **callable-lipsync tiny** | 17.1M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.67** | **7.4** | 6.1 | **0** | **93%** | 6.07 | 72% |
+| **callable-lipsync tiny** | 17.1M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.68** | **7.4** | 6.2 | **0** | **93%** | 5.87 | 74% |
 | **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.69** | **7.7** | 6.3 | **0** | 91% | **6.13** | 74% |
 | UniTalker-B | 96M | whole clip | GPU |  | **0.81** | 9.5 | **1.4** | −28 | 81% | 5.76 | **67%** |
 | ARTalk | 490M | 4 s windows | GPU | ✓ | 0.87 | **8.1** | 7.6 | +12 | 89% | 5.44 | **69%** |
