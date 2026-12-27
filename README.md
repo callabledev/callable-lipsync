@@ -293,7 +293,7 @@ const gnm = await Gnm.load({ base: '/models/gnm/' });                    // in N
 const { expression, rotations, translation } = gnm.convert(frame);       // 383, 4 x 3 and 3 numbers
 ```
 
-The converter is one fixed matrix (153 kB), fitted so that GNM's face moves as the FLAME face does, millimetre for millimetre. On speech it was not fitted on, the opening between the lips differs by 0.12-0.16 mm on average, and the lips stay together in 96-99% of the frames where the FLAME face's do (`tiny` and `nano`). GNM has no jaw joint: its expression opens the mouth, and its teeth and tongue follow. The rotations are for its neck, head, left eye and right eye joints. Its 32 tongue shapes and the pupil size stay at zero.
+The converter is one fixed matrix (153 kB), fitted so that GNM's face moves as the FLAME face does, millimetre for millimetre. On speech it was not fitted on, the opening between the lips differs by about 0.2 mm on average, and the lips stay together in 96-99% of the frames where the FLAME face's do (`tiny` and `nano`). GNM has no jaw joint: its expression opens the mouth, and its teeth and tongue follow. The rotations are for its neck, head, left eye and right eye joints. Its 32 tongue shapes and the pupil size stay at zero.
 
 <br/>
 
