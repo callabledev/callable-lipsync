@@ -26,3 +26,20 @@ for (const model of ['tiny', 'nano']) {
   }
   console.log(`${model}: ${frames.length} frames ok`);
 }
+
+// The brows' slow motion, in the whole engine: silence, a burst of sound, silence. Nothing is added before the first sound or
+// long after the last, only the expression changes, and a new stream starts over.
+const quiet = 64000, y = new Float32Array(2 * quiet + 64000);
+for (let i = 0; i < 64000; i++) y[quiet + i] = 0.2 * Math.sin(i * 0.05 * (1 + 0.3 * Math.sin(i * 0.00031))) * (Math.sin(i * 0.0012) > 0 ? 1 : 0.02) + 0.02 * Math.sin(i * 1.3);
+for (const model of ['tiny', 'nano']) {
+  const lipsync = await LipSync.load(ort, { model, seed: 0 }), engine = lipsync.engine, read = engine.meta.brows.read;
+  const run = async (brows) => { lipsync.reset({ seed: 0 }); engine.brows = brows; return [...await lipsync.process(y), ...await lipsync.flush()]; };
+  const on = await run(1), again = await run(1), off = await run(0);
+  assert.deepEqual(again, on, `${model}: a new stream should start over`);
+  const more = on.map((f, k) => { let v = 0; for (let j = 0; j < 100; j++) v += (f[j] - off[k][j]) * read[j]; return Math.abs(v); });
+  assert.deepEqual(on.map((f) => f.slice(100)), off.map((f) => f.slice(100)), `${model}: only the expression may change`);
+  assert.equal(Math.max(...more.slice(0, 95)), 0, `${model}: brows moved before the first sound`);
+  assert.ok(Math.max(...more.slice(100, 200)) > 0.05, `${model}: the brows' slow motion is missing`);
+  assert.ok(Math.max(...more.slice(-15)) < 0.02, `${model}: brows held in a silence`);
+  console.log(`${model}: brows ok (up to ${Math.max(...more).toFixed(2)} mm added)`);
+}

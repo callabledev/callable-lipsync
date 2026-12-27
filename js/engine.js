@@ -120,8 +120,8 @@ export class Engine {
     const b = this.meta.brows, g = b ? this.brows * b.gain : 0; if (!g) return expr;
     let now = 0; for (let k = 0; k < 100; k++) now += expr[k] * b.read[k];          // the brows' height, mm
     if (!Number.isFinite(now)) return expr;          // broken audio: one bad frame must not stay in the running averages
-    if (this.browSlow === null) { if (gate > 0.1) return expr; this.browSlow = this.browUsual = now; }          // the usual height is a talking face's: wait for the first sound
-    now += gate * (this.browUsual - now); const first = 1 / ++this.browN;          // plain averages until there is enough to follow: the first frame alone may be a brow beat
+    if (this.browSlow === null) this.browSlow = this.browUsual = now;
+    now += gate * (this.browUsual - now); this.browN += 1 - gate; const first = 1 / Math.max(this.browN, 1);          // plain averages until there is enough talking to follow: the first frame alone may be a brow beat
     this.browSlow += Math.max(first, BROW_SLOW) * (now - this.browSlow); this.browUsual += Math.max(first, BROW_USUAL) * (now - this.browUsual);
     const more = BROW_MOST * Math.tanh(g * (this.browSlow - this.browUsual) / BROW_MOST); for (let k = 0; k < 100; k++) expr[k] += more * b.move[k];
     return expr;

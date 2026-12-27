@@ -155,6 +155,8 @@ def test_brows_left_alone_in_silence(model):
     quiet = np.zeros(16000 * 4, np.float32); x = np.concatenate([quiet, speech_like(4.0), quiet])
     m = LipSync(model, seed=1); e = m.engine; on = np.concatenate([m(x), m.flush()]); gain, e.brow_gain = e.brow_gain, 0.0; m.reset(seed=1); off = np.concatenate([m(x), m.flush()])
     more = np.abs((on - off)[:, :100] @ e.brow_read)
+    muted, given, mute, up = [], [], e._mute, e._raise; e._mute = lambda t: muted.append(mute(t)) or muted[-1]; e._raise = lambda f, g: given.append(g) or up(f, g)
+    m.reset(seed=1); m(x); assert len(given) > 200 and max(given) > 0.9 and given == muted[:len(given)]          # each frame with its own silence value
     assert not more[:95].any() and more[100:200].max() > 0.05 and more[-15:].max() < 0.02          # nothing before the first sound, and nothing left a few seconds after the last
 
 
@@ -164,6 +166,7 @@ def test_brows_setting_limit_and_start():
     up = lambda mm: (mm * e.brow_move).astype(np.float32); added = lambda f: float((e._raise(f, 0.0) - f) @ e.brow_read)
     e.brow_gain = gain; m.reset(seed=1); [e._raise(up(0), 0.0) for _ in range(100)]; far = [added(up(50)) for _ in range(50)]; assert 2.9 < max(far) < 3.01          # never more than 3 mm
     m.reset(seed=1); start = [added(up(2 if i < 5 else 0)) for i in range(100)]; assert abs(np.mean(start)) < 0.5          # a brow beat in the first frames does not become the usual height
+    m.reset(seed=1); [e._raise(up(2), 0.0) for _ in range(5)]; [e._raise(up(0), 1.0) for _ in range(150)]; assert abs(np.mean([added(up(0)) for _ in range(100)])) < 0.5          # nor with a long silence after it
 
 
 @pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/engine.js")

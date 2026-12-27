@@ -183,11 +183,9 @@ class Engine:
         if not np.isfinite(now):          # broken audio: one bad frame must not stay in the running averages
             return expr
         if self.brow_slow is None:
-            if gate > 0.1:          # the usual height is a talking face's: wait for the first sound
-                return expr
             self.brow_slow = self.brow_usual = now
         now += gate * (self.brow_usual - now)
-        self.brow_n += 1; first = 1 / self.brow_n          # plain averages until there is enough to follow: the first frame alone may be a brow beat
+        self.brow_n += 1 - gate; first = 1 / max(self.brow_n, 1)          # plain averages until there is enough talking to follow: the first frame alone may be a brow beat
         self.brow_slow += max(first, BROW_SLOW) * (now - self.brow_slow); self.brow_usual += max(first, BROW_USUAL) * (now - self.brow_usual)
         more = BROW_MOST * np.tanh(g * (self.brow_slow - self.brow_usual) / BROW_MOST)
         return (expr + more * self.brow_move).astype(np.float32)
