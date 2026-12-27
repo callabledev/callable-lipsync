@@ -12,6 +12,8 @@ import onnxruntime as ort
 FRAME = 640          # samples per frame (40 ms at 16 kHz)
 LOUD = 1e-5          # the mean square of a frame with sound in it (-50 dB)
 HOLD = 10            # frames after the last sound before the mouth is eased shut
+BROW_SLOW, BROW_USUAL = 0.04 / 0.6, 0.04 / 5          # per frame: how fast the brows' slow part (0.6 s) and their usual height (5 s) follow
+BROW_MOST = 3.0          # mm: the slow part never adds more than this
 _M = 0xFFFFFFFF
 
 
@@ -45,6 +47,9 @@ class Engine:
       quiet         after 0.4 s without sound the mouth is eased to the model's closed pose, and released as sound returns
       floor         the level of a faint noise added to the audio (1e-4 = -80 dB; 0 = none), so that long digital
                     silence reads as a quiet room
+      brows         how much of the brows' extra slow motion to add (0 = none). From speech alone the models get the quick
+                    beats of the brows right, but people also raise or lower them and stay there for a second or two, further
+                    than the models do: the slow part of the brows' height is made larger by meta.json's `brows.gain`
     """
 
     def __init__(self, path, threads=1, providers=("CPUExecutionProvider",)):
@@ -69,13 +74,15 @@ class Engine:
         self.by_name = {l["name"]: l for l in self.layers}
         self.zero = np.zeros(m["width"], np.float32)
         self.closed = np.asarray(m["closed"], np.float64) if m.get("closed") else None
+        b = m.get("brows"); self.brow_gain, self.brow_read, self.brow_move = (b["gain"], np.asarray(b["read"], np.float64), np.asarray(b["move"], np.float64)) if b else (0.0, None, None)
         self.reset()
 
-    def reset(self, known=12, wait=4, guide=2.0, temp=1.0, blink_temp=1.0, smooth=0.75, seed=1, hop=None, floor=1e-4, quiet=True):
+    def reset(self, known=12, wait=4, guide=2.0, temp=1.0, blink_temp=1.0, smooth=0.75, seed=1, hop=None, floor=1e-4, quiet=True, brows=1.0):
         m = self.meta
         if self.nano:
             wait, known, hop = m["future"], 0, 1
         self.known, self.wait, self.guide, self.temp, self.blink_temp, self.smooth, self.floor, self.quiet = known, wait, guide, temp, blink_temp, smooth, floor, quiet
+        self.brows, self.brow_slow, self.brow_usual = brows, None, None
         self.en, self.en0, self.en_rest, self.last_loud, self.gate = [], 0, np.zeros(0), -1e9, 0.0          # en[k - en0]: is there sound in frame k
         self.hiss, self.rand, self.blink_rand = _Rng(0x5BD1E995), _Rng(seed), _Rng((int(seed) ^ 0x9E3779B9) & _M)          # the noise floor is the same on every run; blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
         self.hop = hop or (m["stride"] if wait == m["future"] and known >= m["stride"] else 1)
@@ -167,6 +174,23 @@ class Engine:
         self.gate = self.gate + 0.2 * (1 - self.gate) if self.last_loud < tt - HOLD else self.gate * 0.45
         return self.gate if self.quiet and self.closed is not None else 0.0
 
+    def _raise(self, expr, gate):          # one frame's expression (frames in order) with the slow part of the brows' motion made larger
+        # gate: how far the face has eased to rest in a silence (a rest is no expression: it is left as it is)
+        g = self.brows * self.brow_gain
+        if not g:
+            return expr
+        now = float(expr.astype(np.float64) @ self.brow_read)          # the brows' height, mm
+        if not np.isfinite(now):          # broken audio: one bad frame must not stay in the running averages
+            return expr
+        if self.brow_slow is None:
+            if gate > 0.1:          # the usual height is a talking face's: wait for the first sound
+                return expr
+            self.brow_slow = self.brow_usual = now
+        now += gate * (self.brow_usual - now)
+        self.brow_slow += BROW_SLOW * (now - self.brow_slow); self.brow_usual += BROW_USUAL * (now - self.brow_usual)
+        more = BROW_MOST * np.tanh(g * (self.brow_slow - self.brow_usual) / BROW_MOST)
+        return (expr + more * self.brow_move).astype(np.float32)
+
     # ---- tiny
     def _faces(self, H):          # output frames [nface, nface + H): face, upper face, blinks
         m = self.meta; w = m["width"]; hs = np.empty((H, w), np.float32); fh = np.empty((1, 2 * w, H), np.float32)
@@ -175,8 +199,9 @@ class Engine:
             h, s = (self.col[self.h_name][t], self.col[self.s_name][t]) if self.wait == m["future"] else self._spec(t)
             hs[i] = h; fh[0, :w, i] = h; fh[0, w:, i] = s
         fc = self._run("face", h=hs)["face"].copy()
+        gates = []
         for i in range(H):
-            gt = self._mute(self.nface + i)
+            gt = self._mute(self.nface + i); gates.append(gt)
             if gt > 1e-3:
                 fc[i] = (fc[i].astype(np.float64) + gt * (self.closed - fc[i])).astype(np.float32)
         hd = self._run("head", f=fh); z = hd["z"].copy(); B = m["blink"]
@@ -189,7 +214,7 @@ class Engine:
                 z[i] += self.template[tt - self.blink_start]
         o = self._run("open", face=fc, z=z)
         for i in range(H):
-            self.face[self.nface + i] = (o["expr"][i].copy(), o["jaw"][i].copy())
+            self.face[self.nface + i] = (o["expr"][i].copy(), o["jaw"][i].copy(), gates[i])
         self.nface += H
 
     def _sides(self):          # what the audio sides say for the frames whose features are final
@@ -259,7 +284,7 @@ class Engine:
                 fc = np.concatenate([o["expr"][i], o["jaw"][i]]); gt = self._mute(self.out)
                 if gt > 1e-3:
                     fc = (fc.astype(np.float64) + gt * (self.closed - fc)).astype(np.float32)
-                d = np.zeros(118, np.float32); d[:100] = fc[:100]; d[103:106] = fc[100:]; d[106:109] = o["rot"][i]          # the head's rotation goes on the neck
+                d = np.zeros(118, np.float32); d[:100] = self._raise(fc[:100], gt); d[103:106] = fc[100:]; d[106:109] = o["rot"][i]          # the head's rotation goes on the neck
                 done.append(d); self._forget(); self.out += 1
         return done
 
@@ -280,7 +305,7 @@ class Engine:
             while self.nb * S < self.nface and self.naux >= self.nb * S + self.known:
                 self._block()
             while self.out < self.nface and self.out < self.nb * S:
-                (expr, jaw), p = self.face.pop(self.out), self.pose.pop(self.out)
-                d = np.zeros(118, np.float32); d[:100] = expr; d[100:103] = p[:3]; d[103:106] = jaw; d[106:118] = p[3:15]
+                (expr, jaw, gate), p = self.face.pop(self.out), self.pose.pop(self.out)
+                d = np.zeros(118, np.float32); d[:100] = self._raise(expr, gate); d[100:103] = p[:3]; d[103:106] = jaw; d[106:118] = p[3:15]
                 done.append(d); self._forget(); self.out += 1
         return np.stack(done) if done else np.zeros((0, 118), np.float32)
