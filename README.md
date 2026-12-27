@@ -6,7 +6,7 @@
 <h1 align="center">callable-lipsync</h1>
 <br/>
 
-**callable-lipsync** - a tiny pre-trained streaming speech-to-face model by [Callable](https://callable.com.ai/). Speech (audio) goes in, face animation parameters come out (FLAME 2023 Open / ARKit). Needs 160ms lookahead for lips+face and 640ms for head movements. Try the [live demo](https://research.callable.com.ai/lipsync/).
+**callable-lipsync** - a tiny pre-trained streaming speech-to-face model by [Callable](https://callable.com.ai/). Speech (audio) goes in, face animation parameters come out (FLAME 2023 Open / ARKit / GNM). Needs 160ms lookahead for lips+face and 640ms for head movements. Try the [live demo](https://research.callable.com.ai/lipsync/).
 
 Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), on one CPU thread in Python. In a browser (WebAssembly) `tiny` runs at 7x realtime with 0.64 s of audio ahead (5x with the default 0.16 s) and `nano` at 18x.
 
@@ -47,7 +47,7 @@ Everything runs in your browser: the model, the faces and the audio. No audio le
   - `onnxruntime-web>=1.17` (a peer dependency; 1.19 or newer to bundle the browser node's worker yourself);
   - any current browser, or Node 18+.
 
-  The model files ship inside both packages (about 21 MB for the two models and the ARKit converter's data together). Nothing is downloaded at run time, except by `LipSyncNode`, which by default fetches them (and onnxruntime-web) from the jsDelivr CDN unless you point `base` and `ort` at your own copies (`ort`: the `ort.wasm.min.mjs` of onnxruntime-web 1.19 or newer).
+  The model files ship inside both packages (about 21 MB for the two models and the converters' data together). Nothing is downloaded at run time, except by `LipSyncNode`, which by default fetches them (and onnxruntime-web) from the jsDelivr CDN unless you point `base` and `ort` at your own copies (`ort`: the `ort.wasm.min.mjs` of onnxruntime-web 1.19 or newer).
 
 </details>
 
@@ -128,9 +128,9 @@ The model runs in a worker, off the page's thread, and the node keeps the face i
 
   A text-to-speech engine usually has audio ready slightly before it is heard, and the model uses that to make the head move with the words. With a live microphone it has none, and it still works: tell it how much it gets (0 to 0.64 s), the same weights handle all of it.
 
-- **FLAME and ARKit output**
+- **FLAME, ARKit and GNM output**
 
-  Frames are [FLAME 2023 Open](https://flame.is.tue.mpg.de/) parameters. For avatars rigged with ARKit blendshapes, a converter in both packages turns each frame into the 51 ARKit weights (see [Output](#output)).
+  Frames are [FLAME 2023 Open](https://flame.is.tue.mpg.de/) parameters. For avatars rigged with ARKit blendshapes, a converter in both packages turns each frame into the 51 ARKit weights; for Google's [GNM Head](https://github.com/google/GNM), another gives its parameters (see [Output](#output)).
 
 - **No Strings Attached**
 
@@ -208,6 +208,7 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | New head and eye motion on every run | ✅ | ❌ |
 | Streaming, any chunk size | ✅ | ✅ |
 | ARKit blendshape weights | ✅ | ✅ |
+| GNM Head parameters | ✅ | ✅ |
 | Python and JavaScript | ✅ | ✅ |
 | Parameters | 17.1M | 2.4M |
 | Size (ONNX, 8-bit weights) | 17.7 MB | 2.5 MB |
@@ -269,6 +270,30 @@ for (const frame of await model.process(samples)) {
 ```
 
 It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' faces do what the frame's face does: the converter was fitted on several rigs, comparing the lips, the chin, the eyelids and the brows. On the rigs it was checked on, the lips come together in 93-100% of the frames where `tiny`'s lips do, the mouth opens 0.86-0.98 as far, and blinks close the eyes. The eight `eyeLook` weights come from the eyes' rotation. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself.
+
+**GNM Head**
+
+[GNM Head](https://github.com/google/GNM) is Google's open parametric head model (Apache 2.0), with its own teeth, tongue and eyes. `Gnm` turns the frames into its parameters, version 4, in the form its own code takes them. It works for `tiny` and `nano`, and gives the same numbers in both packages.
+
+```python3
+from callable_lipsync import LipSync, Gnm
+from gnm.shape import gnm_numpy                # Google's package
+
+model, gnm = LipSync("tiny"), Gnm()
+head = gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=gnm_numpy.GNMVariant.HEAD)
+
+g = gnm(model(chunk))                          # g.expression (n, 383), g.rotations (n, 4, 3), g.translation (n, 3)
+vertices = head(identity, g.expression, g.rotations, g.translation)   # identity: (n, 253), any face
+```
+
+```js
+import { Gnm } from 'callable-lipsync';
+
+const gnm = await Gnm.load({ base: '/models/gnm/' });                    // in Node, leave `base` out
+const { expression, rotations, translation } = gnm.convert(frame);       // 383, 4 x 3 and 3 numbers
+```
+
+The converter is one fixed matrix (153 kB), fitted so that GNM's face moves as the FLAME face does, millimetre for millimetre. On speech it was not fitted on, the opening between the lips differs by 0.15 mm on average, and the lips stay together in 97% of the frames where `tiny`'s do. GNM has no jaw joint: its expression opens the mouth, and its teeth and tongue follow. The rotations are for its neck, head, left eye and right eye joints. Its 32 tongue shapes and the pupil size stay at zero.
 
 <br/>
 
@@ -337,6 +362,7 @@ requestAnimationFrame(draw);
 - ✅ JavaScript package (`npm install callable-lipsync`), for browsers and Node
 - ✅ FLAME 2023 Open output
 - ✅ ARKit blendshape converter in both packages
+- ✅ GNM Head converter in both packages
 - ✅ Browser demo, with your own audio or your microphone
 - ✅ Benchmarks against 13 other speech-to-face models
 - ✅ `LipSyncNode`: any Web Audio source in, the face in time with what is heard out
@@ -356,6 +382,7 @@ requestAnimationFrame(draw);
 - [Next to HeadAudio](https://research.callable.com.ai/lipsync/avatar.html), on two TalkingHead avatars
 - [The browser node](https://github.com/callabledev/callable-lipsync/blob/main/js/web.js) and [the TalkingHead adapter](https://github.com/callabledev/callable-lipsync/blob/main/js/talkinghead.js)
 - The ARKit converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/arkit.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/arkit.py)
+- The GNM converter [in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/gnm.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/gnm.py)
 - [Python example](https://github.com/callabledev/callable-lipsync/blob/main/examples/python/wav_to_frames.py) and [Node example](https://github.com/callabledev/callable-lipsync/blob/main/examples/node/wav_to_frames.mjs)
 - [The engine in JavaScript](https://github.com/callabledev/callable-lipsync/blob/main/js/engine.js) and [in Python](https://github.com/callabledev/callable-lipsync/blob/main/src/callable_lipsync/engine.py)
 - [Callable](https://callable.com.ai)
@@ -370,7 +397,7 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 
 - One speaker at a time. Feed it a mix of two voices and it will lip-sync both.
 - Measured mostly on English. It listens to sound, not text, so other languages work, but we have not measured how well.
-- No tongue and no teeth in the output.
+- No tongue and no teeth in the output (on GNM Head, its own follow the jaw).
 - Input is 16 kHz mono. Resample other audio first (`LipSyncNode` does it for you).
 - Lip reading trails the larger models (SelfTalk, UniTalker, ARTalk): see the benchmarks.
 - In a page, the model needs its audio ahead of time: `LipSyncNode` plays its output `lip.delay` late (0.32 s by default). With a microphone and `tiny` (no audio ahead), the face follows the voice about 0.16 s behind it; `nano` always waits for 0.16 s of audio, so 0.32 s.
@@ -406,3 +433,5 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 <br/>
 
 The browser demo uses the [FLAME 2023 Open](https://flame.is.tue.mpg.de/) head model (CC BY 4.0), conversations from [DailyTalkContiguous](https://huggingface.co/datasets/kyutai/DailyTalkContiguous) (CC BY-SA 4.0, unmodified), [ONNX Runtime Web](https://onnxruntime.ai/) and [three.js](https://threejs.org/). The demo video uses the same head model and one of those conversations. The vs HeadAudio page uses [TalkingHead](https://github.com/met4citizen/TalkingHead) and [HeadAudio](https://github.com/met4citizen/HeadAudio) (MIT, loaded from a CDN) and TalkingHead's `mpfb.glb` avatar (CC0, made with Blender and [MPFB](https://github.com/makehumancommunity/mpfb2)), made smaller for the web.
+
+The GNM converter's data was fitted to the shapes of [GNM Head](https://github.com/google/GNM) (Google, Apache 2.0) and FLAME 2023 Open (CC BY 4.0); neither model is included in the packages.

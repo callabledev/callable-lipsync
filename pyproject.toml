@@ -13,7 +13,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.9"
-keywords = ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "onnx"]
+keywords = ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "GNM", "onnx"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Operating System :: OS Independent",

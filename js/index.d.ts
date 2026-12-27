@@ -36,3 +36,22 @@ export declare class Arkit {
   /** A frame (118 numbers) to its 51 weights, each 0..1. The returned array is reused by the next call. */
   convert(frame: ArrayLike<number>): Float32Array;
 }
+/** Parameters of GNM Head (github.com/google/GNM, version 4), in the order of its own arguments. */
+export interface GnmFrame {
+  /** 383 expression coefficients. */
+  expression: Float32Array;
+  /** 4 x 3: neck, head, left eye, right eye; axis-angle, in radians. */
+  rotations: Float32Array;
+  /** Metres. */
+  translation: Float32Array;
+}
+/** Frames as parameters of Google's GNM Head. */
+export declare class Gnm {
+  static load(options?: { base?: string | null; load?: Load | null }): Promise<Gnm>;
+  /** The version of GNM Head the coefficients are for. */
+  readonly version: string;
+  /** The joints, in the order of the rotations. */
+  readonly joints: string[];
+  /** A frame (118 numbers) to GNM's parameters. The returned arrays are reused by the next call. */
+  convert(frame: ArrayLike<number>): GnmFrame;
+}

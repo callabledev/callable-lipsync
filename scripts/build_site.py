@@ -15,7 +15,7 @@ if out.exists():
     shutil.rmtree(out)
 shutil.copytree(root / "examples" / "browser", out, ignore=shutil.ignore_patterns("README.md", "_*"))
 shutil.copytree(root / "models", out / "models")
-for name in ("engine.js", "arkit.js", "index.js", "web.js", "web-inline.js", "talkinghead.js"):          # the package's modules, beside the page
+for name in ("engine.js", "arkit.js", "gnm.js", "index.js", "web.js", "web-inline.js", "talkinghead.js"):          # the package's modules, beside the page
     shutil.copy(root / "js" / name, out / name)
 shutil.copytree(root / "files", out / "files")
 for name, swaps in {"app.js": [("'../../models/'", "'./models/'"), ("'../../js/web.js'", "'./web.js'")],

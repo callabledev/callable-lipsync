@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const js = new URL('../js/', import.meta.url), ORDER = ['engine', 'arkit', 'resample', 'index', 'web-worker'];
+const js = new URL('../js/', import.meta.url), ORDER = ['engine', 'arkit', 'gnm', 'resample', 'index', 'web-worker'];
 
 function topLevelNames(decl) {          // `a = 1, b = { c: 2, d: [3, 4] }` -> ['a', 'b']
   const names = []; let depth = 0, start = 0, quote = null;

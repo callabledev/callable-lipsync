@@ -15,7 +15,7 @@
     "./models/*": "./models/*"
   },
   "files": ["js", "models", "LICENSE", "NOTICE"],
-  "keywords": ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "onnx", "webassembly"],
+  "keywords": ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "GNM", "onnx", "webassembly"],
   "author": "Callable <support@callable.com.ai> (https://callable.com.ai)",
   "license": "Apache-2.0",
   "homepage": "https://callable.com.ai",
