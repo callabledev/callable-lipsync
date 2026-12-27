@@ -18,7 +18,7 @@ export declare class LipSync {
   process(samples: Float32Array): Promise<Float32Array[]>;
   flush(): Promise<Float32Array[]>;
 }
-export interface EngineOptions { known?: number; wait?: number; guide?: number; temp?: number; blinkTemp?: number; smooth?: number; seed?: number; hop?: number | null; record?: boolean; floor?: number; quiet?: boolean; brows?: number }
+export interface EngineOptions { known?: number; wait?: number; guide?: number; temp?: number; blinkTemp?: number; smooth?: number; seed?: number; hop?: number | null; record?: boolean; floor?: number; quiet?: boolean; brows?: number; steady?: number }
 export declare class Engine {
   static create(ort: unknown, load: Load, options?: { session?: object }): Promise<Engine>;
   readonly nano: boolean; out: number; meta: Record<string, unknown>;

@@ -27,13 +27,30 @@ for (const model of ['tiny', 'nano']) {
   console.log(`${model}: ${frames.length} frames ok`);
 }
 
+// The extra closures of the lips: the second of two quick closures stops at a small gap, unless the lips press on each other.
+for (const model of ['tiny', 'nano']) {
+  const { engine } = await LipSync.load(ort, { model, seed: 0 }), l = engine.meta.lips, size = l.read.reduce((s, v) => s + v * v, 0);
+  const gaps = (want, steady) => {
+    engine.reset({ steady }); return want.map((mm) => {
+      const x = Float32Array.from(l.read, (v) => (mm - l.zero) * v / size), expr = x.subarray(0, 100), jaw = x.subarray(100); engine.part(expr, jaw);
+      return x.reduce((s, v, k) => s + v * l.read[k], l.zero);
+    });
+  };
+  const weak = [6, 3, -1.5, 2.5, -0.3, 3, 6], firm = [6, 3, -1.5, 2.5, -1.5, 3, 6], near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
+  assert.ok(near(gaps(weak, 1), [6, 3, -1.5, 2.5, 2, 3, 6]), `${model}: an extra closure stayed`); assert.ok(near(gaps(firm, 1), firm), `${model}: a firm closure was lost`); assert.ok(near(gaps(weak, 0), weak), `${model}: steady 0 changed the lips`);
+  console.log(`${model}: lips ok`);
+}
 // The brows' slow motion, in the whole engine: silence, a burst of sound, silence. Nothing is added before the first sound or
 // long after the last, only the expression changes, and a new stream starts over.
 const quiet = 64000, y = new Float32Array(2 * quiet + 64000);
 for (let i = 0; i < 64000; i++) y[quiet + i] = 0.2 * Math.sin(i * 0.05 * (1 + 0.3 * Math.sin(i * 0.00031))) * (Math.sin(i * 0.0012) > 0 ? 1 : 0.02) + 0.02 * Math.sin(i * 1.3);
 for (const model of ['tiny', 'nano']) {
   const lipsync = await LipSync.load(ort, { model, seed: 0 }), engine = lipsync.engine, read = engine.meta.brows.read;
-  const run = async (brows) => { lipsync.reset({ seed: 0 }); engine.brows = brows; return [...await lipsync.process(y), ...await lipsync.flush()]; };
+  // The same sound with and without the lips' step (their gap read lower than it is, so that they shut often): it runs in the engine, and moves the expression and the jaw only.
+  const { zero } = engine.meta.lips, talk = async (steady) => { lipsync.reset({ seed: 0 }); engine.steady = steady; return [...await lipsync.process(y.subarray(quiet, quiet + 64000)), ...await lipsync.flush()]; };
+  let moved = 0; for (let low = 0; low <= 8; low += 0.5) { engine.meta.lips.zero = zero - low; const a = await talk(1), b = await talk(0); a.forEach((f, k) => { if (Math.abs(f[103] - b[k][103]) > 1e-4) moved++; for (let j = 100; j < 118; j++) if (j < 103 || j > 105) assert.equal(f[j], b[k][j]); }); }
+  engine.meta.lips.zero = zero; assert.ok(moved > 5, `${model}: the engine does not steady the lips (${moved} frames)`);
+  const run = async (brows) => { lipsync.reset({ seed: 0 }); engine.brows = brows; engine.steady = 0; return [...await lipsync.process(y), ...await lipsync.flush()]; };
   const on = await run(1), again = await run(1), off = await run(0);
   assert.deepEqual(again, on, `${model}: a new stream should start over`);
   const more = on.map((f, k) => { let v = 0; for (let j = 0; j < 100; j++) v += (f[j] - off[k][j]) * read[j]; return Math.abs(v); });

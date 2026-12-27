@@ -134,15 +134,15 @@ writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(out.buffer));"""
 
 @pytest.mark.parametrize("model", ["tiny", "nano"])
 def test_brows_slow_part_is_larger(model):
-    x = np.concatenate([speech_like(6.0, seed=i) for i in range(2)]); m = LipSync(model, seed=1); e = m.engine; on = np.concatenate([m(x), m.flush()])
-    e.brow_gain = 0.0; m.reset(seed=1); off = np.concatenate([m(x), m.flush()]); d = on - off
+    x = np.concatenate([speech_like(6.0, seed=i) for i in range(2)]); m = LipSync(model, seed=1); e = m.engine; e.steady = 0; on = np.concatenate([m(x), m.flush()])          # the brows by themselves
+    e.brow_gain = 0.0; m.reset(seed=1); e.steady = 0; off = np.concatenate([m(x), m.flush()]); d = on - off
     assert not d[:, 100:].any() and np.abs(d[0]).max() == 0          # the expression only, from the face the model starts with
     more = d[:, :100] @ e.brow_read          # mm
     assert np.abs(d[:, :100] - np.outer(more, e.brow_move)).max() < 1e-4 and 0.05 < np.abs(more).max() < 3          # along one direction, within its limit
     assert np.abs(np.diff(more)).max() < 0.4 * np.abs(more).max()          # slowly
     a = Arkit(model); mouth = [i for i, n in enumerate(a.names) if n.startswith(("jaw", "mouth"))]
     assert np.abs(a(on) - a(off))[:, mouth].max() < 0.01          # the lips stay as they were
-    m = LipSync(model, seed=1); m(x[:40000]); m.reset(seed=1); assert np.array_equal(np.concatenate([m(x), m.flush()]), on)          # a new stream starts over
+    m = LipSync(model, seed=1); m(x[:40000]); m.reset(seed=1); m.engine.steady = 0; assert np.array_equal(np.concatenate([m(x), m.flush()]), on)          # a new stream starts over
 
 
 def test_brows_recover_from_a_broken_sample():
@@ -182,3 +182,62 @@ Object.assign(e, {{ meta: {{ brows: {json.dumps(brows)} }}, brows: 1, browSlow: 
 writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(F.buffer));"""
     (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
     got = np.fromfile(tmp_path / "g.f32", "<f4").reshape(-1, 100); assert np.nanmax(np.abs(want - f)) > 0.01 and np.array_equal(np.isnan(got), np.isnan(want)) and np.nanmax(np.abs(got - want)) < 1e-5
+
+
+def lip_frames(e, gaps):          # the smallest frames that part the lips this far, mm
+    x = ((np.asarray(gaps, float) - e.lip_zero)[:, None] * e.lip_read / (e.lip_read @ e.lip_read)).astype(np.float32); return x[:, :100], x[:, 100:]
+
+
+def parted(e, gaps, gate=None, **how):          # what the engine makes of these gaps, mm
+    e.reset(**how); a, b = lip_frames(e, gaps); out = [np.concatenate(e._part(a[i], b[i], gate[i] if gate else 0.0)) for i in range(len(a))]; return np.stack(out).astype(np.float64) @ e.lip_read + e.lip_zero
+
+
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_lips_extra_closures(model):
+    e = LipSync(model).engine; same = lambda a, b: np.abs(np.asarray(a) - b).max() < 1e-3
+    assert abs(e.lip_read @ e.lip_move - 1) < 1e-3 and e.lip_move[100] > 0          # opens the lips by 1 mm, and the jaw with them
+    weak = [6, 3, -1.5, 2.5, -0.3, 3, 6]; assert same(parted(e, weak), [6, 3, -1.5, 2.5, 2, 3, 6]) and same(parted(e, weak, steady=0), weak)          # shut, a little open, barely shut: the second is no closure
+    assert same(parted(e, [6, -1.5, 1.3, -0.3, 3]), [6, -1.5, 1.3, 1.3, 3]) and same(parted(e, weak, steady=0.5)[4], 0.85)          # never wider than the lips were
+    for keep in ([6, 3, -1.5, 2.5, -1.5, 3, 6], [6, 3, -0.3, 5, -0.3, 5, 6], [6, -0.3, 1] + [1.2] * 7 + [-0.3, 3], [-0.9] * 30, [0.2, 0.5, 0.2, 0.5, 0.2],          # a firm second closure; a real opening between; too far apart; lips at rest; a tremble too small to see
+                 [6, 1.4, 2.5, -0.3, 3, 6], [6, -0.3, 3.9, 2.2, 3.9, 6]):          # the only closure; lips that come nearer and do not close
+        assert same(parted(e, keep), keep), keep
+    out = parted(e, [3, -1.5, 2.5] + [-0.3] * 16); assert out[3] > 1.9 and (np.diff(out[3:]) < 1e-3).all() and (np.diff(out[3:]) > -1.3).all() and abs(out[-1] + 0.3) < 0.02          # lips that then stay shut close late, but gently
+    assert same(parted(e, [6, -1.5, 2.5] + [-0.3] * 6 + [-1.5] * 3)[-3:], -1.5)          # a firm closure while one is let go
+    out = parted(e, [3, -1.5, 2.5, -1.3, -0.4, -0.9, -0.3, 3]); assert same(out, [3, -1.5, 2.5, -1.3, -0.4, -0.9, -0.3, 3])          # a closure that was let through is not undone by a wobble
+    out = parted(e, [3, -1.5, 2.5, -1.0, -0.4, 3]); assert -1.0 < out[3] < 2 and out[4] - out[3] < 0.6          # nor is half of one
+    out = parted(e, [-0.3, -0.3, 2.5, 2.5] * 10); shut = np.flatnonzero(out < 0.5); assert np.diff(shut).max() <= 12          # closures that go on and on: some are always seen
+    gate = [0, 0, 0, 0.2, 0.36, 0.7, 1.0, 1.0]; out = parted(e, [3, -1.5, 2.5, -0.3, -0.3, -0.3, -0.3, -0.3], gate); assert (np.diff(out[2:]) < 1e-3).all() and same(out[6:], -0.3)          # a silence shuts the mouth
+
+
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+@pytest.mark.parametrize("ahead", [0.64, 0.0])
+def test_lips_in_the_engine(model, ahead):          # their gap read lower than it is, so that they shut often
+    x = np.concatenate([speech_like(3.0), np.zeros(12000, np.float32), speech_like(2.0, seed=2)]); m = LipSync(model, seed=1, ahead=ahead); e = m.engine; zero, part, moved = e.lip_zero, e._part, 0; m.reset(seed=1); e.steady = 0; off = np.concatenate([m(x), m.flush()])
+    for low in np.arange(0.5, 8, 0.5):
+        e.lip_zero = zero - low; seen = []; e._part = lambda a, b, g=0.0: (seen.append(g), part(a, b, g))[1]; m.reset(seed=1); on = np.concatenate([m(x), m.flush()]); e._part = part
+        d = on - off; assert not d[:, np.r_[100:103, 106:118]].any() and max(seen) > 0.5 and len(seen) >= len(on)          # the head, the eyes and the body are left alone; the step hears of silences
+        more = d[:, :100] @ e.lip_read[:100] + d[:, 103:106] @ e.lip_read[100:]; assert more.min() > -1e-4 and more.max() < 4 and np.abs(d[:, :100] - np.outer(more, e.lip_move[:100])).max() < 1e-4          # only ever opened, along one direction
+        e.reset(); want = np.stack([np.r_[p, q] for p, q in (part(f[:100], f[103:106], g) for f, g in zip(off, seen))]); assert np.abs(on[:, np.r_[0:100, 103:106]] - want).max() < 1e-5; moved += (more > 0.05).sum()
+    assert moved > 5
+    e.lip_read, e.steady = None, 1.0; assert e._part(on[0, :100], on[0, 103:106])[0] is not None          # a model without `lips` in its meta.json
+
+
+def test_lips_survive_a_broken_sample():
+    e = LipSync("nano").engine; want = parted(e, [6, 3, -1.5, 2.5, -0.3, 3]); a, b = lip_frames(e, [6, 3, -1.5, 2.5, -0.3, 3]); e.reset(); got = []
+    for p, q in zip(a, b):
+        got.append(float(np.concatenate(e._part(p, q)).astype(np.float64) @ e.lip_read) + e.lip_zero); bad = np.full(100, np.nan, np.float32); state = (e.lip_age, e.lip_top, e.lip_keep, e.lip_more); assert np.isnan(e._part(bad, q)[0]).all() and state == (e.lip_age, e.lip_top, e.lip_keep, e.lip_more)
+    assert np.abs(np.array(got) - want).max() < 1e-6
+
+
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/engine.js")
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_lips_python_and_javascript_agree(tmp_path, model):
+    e = LipSync(model).engine; rng = np.random.default_rng(0); gaps = np.interp(np.arange(3000) / 2, np.arange(1500), rng.uniform(-2.5, 5, 1500)); a, b = lip_frames(e, gaps); F = np.concatenate([a, b], 1); F[60] = np.nan
+    gate = np.clip(np.sin(np.arange(len(F)) / 40) * 2 - 1, 0, 1); e.reset(); want = np.stack([np.concatenate(e._part(f[:100], f[100:], g)) for f, g in zip(F, gate)]); F.astype("<f4").tofile(tmp_path / "f.f32"); q = lambda p: json.dumps(str(p))
+    lips = {"read": e.lip_read.tolist(), "zero": e.lip_zero, "move": e.lip_move.tolist()}
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Engine }} from {q((ARKIT_JS.parent / "engine.js").as_uri())};
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), e = Object.create(Engine.prototype);
+Object.assign(e, {{ meta: {{ lips: {json.dumps(lips)} }}, steady: 1, lipAge: 8, lipTop: 0, lipKeep: 1, lipMore: 0 }}); {json.dumps(gate.tolist())}.forEach((g, i) => e.part(F.subarray(i * 103, i * 103 + 100), F.subarray(i * 103 + 100, i * 103 + 103), g));
+writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(F.buffer));"""
+    (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
+    got = np.fromfile(tmp_path / "g.f32", "<f4").reshape(-1, 103); assert (np.nanmax(np.abs(want - F), 1) > 0.01)[~np.isnan(F[:, 0])].mean() > 0.02 and np.array_equal(np.isnan(got), np.isnan(want)) and np.nanmax(np.abs(got - want)) < 1e-5
