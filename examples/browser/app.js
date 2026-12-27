@@ -1,7 +1,8 @@
 // The demo: the package's LipSyncNode on a recorded conversation, your own audio file or your microphone. The
 // conversation plays a little late (the audio the model hears before a frame is due); the frames drive both faces.
-import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js'; import { Compare } from './compare.js';
+import { Flame, loadBin } from './flame_math.js'; import { FlameView } from './flame_view.js'; import { Face2D } from './face2d.js'; import { LipSyncNode } from '../../js/web.js'; import { VERSION } from '../../js/index.js'; import { Compare } from './compare.js';
 const $ = id => document.getElementById(id);
+$('version').textContent = ` \u00a0·\u00a0 version ${VERSION}`;          // the package's own version, so the page never shows a stale one
 // the two models (nano: face, jaw and head rotation only, always 0.16 s of audio ahead); the folder with them
 let ad = null;          // the 2D face's data
 const MODELS = { tiny: { rest: 'assets/rest.json', total: 17.7e6 }, nano: { rest: 'assets/rest_nano.json', total: 2.5e6 } }, BASE = new URL('../../models/', import.meta.url).href;
