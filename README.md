@@ -12,7 +12,7 @@ Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), 
 
 Trained on English, might work on other languages.
 
-**New in 0.8.0**: steadier lips. They flutter about half as often between quick closures. See the [version history](#version-history).
+**New in 0.9.0**: better timing in the browser. The face is drawn just ahead of its sound, so the two meet on the screen. See the [version history](#version-history).
 
 <br/>
 
@@ -93,17 +93,17 @@ import { LipSyncNode } from 'callable-lipsync/web';
 
 const lip = await LipSyncNode.create(audioCtx, { model: 'tiny' });
 speech.connect(lip.input);                   // any AudioNode
-lip.output.connect(audioCtx.destination);    // the same audio, lip.delay seconds later (0.32 s by default)
+lip.output.connect(audioCtx.destination);    // the same audio, lip.delay seconds later (0.35 s by default)
 
 function draw() {
-  const weights = lip.weights();             // 51 ARKit weights for what is heard now, in the order of lip.names
+  const weights = lip.weights();             // 51 ARKit weights to draw now, in the order of lip.names
   const frame = lip.frame();                 // or the FLAME frame (118 numbers)
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
 ```
 
-The model runs in a worker, off the page's thread, and the node keeps the face in time with the sound. `frame()` and `weights()` return null until the first frames of a stream (also after `start()`), so draw your resting face then. With a microphone, leave the output unconnected and create it with `{ playback: false, ahead: 0 }`. By default it loads the model and ONNX Runtime from the jsDelivr CDN; `base` and `ort` point it at your own copies.
+The model runs in a worker, off the page's thread, and the node keeps the face in time with the sound. A screen shows what is drawn one or two refreshes later, so the node gives each face 0.03 s before its sound (`lead`; raise it for a display that is slower, such as a TV). `frame()` and `weights()` return null until the first frames of a stream (also after `start()`), so draw your resting face then. With a microphone, leave the output unconnected and create it with `{ playback: false, ahead: 0 }`. By default it loads the model and ONNX Runtime from the jsDelivr CDN; `base` and `ort` point it at your own copies.
 
 <br/>
 
@@ -387,6 +387,7 @@ requestAnimationFrame(draw);
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.9.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.9.0) | 2026-12-27 | **Better timing in the browser**: `LipSyncNode` draws the face 0.03 s ahead of its sound, to make up for the time a screen takes to show it (new option `lead`). The sound plays 0.35 s late by default, from 0.32 s. The models and the Python package's output are the same as in 0.8.0. |
 | [0.8.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.8.0) | 2026-12-27 | **Steadier lips** in both models: about half as much flutter, where the lips shut, open a little and shut again at once. Firm closures stay; on p, b and m the lips meet 90% (`tiny`) and 88% (`nano`) of the time, from 93% and 91%. No added delay. |
 | [0.7.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.7.0) | 2026-12-27 | **Livelier brows** in both models: they rise, drop and stay there about as far as real speakers' do. The lips, blinks and head are as before. |
 | [0.6.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.6.0) | 2026-12-27 | **GNM Head output**: `Gnm` turns the frames of both models into the parameters of Google's GNM Head v4, in Python and JavaScript. The models are the same as in 0.5.0. |
@@ -423,7 +424,7 @@ Try the models, create an [issue](https://github.com/callabledev/callable-lipsyn
 - No tongue and no teeth in the output (on GNM Head, its own follow the jaw).
 - Input is 16 kHz mono. Resample other audio first (`LipSyncNode` does it for you).
 - Lip reading trails the larger models (SelfTalk, UniTalker, ARTalk): see the benchmarks.
-- In a page, the model needs its audio ahead of time: `LipSyncNode` plays its output `lip.delay` late (0.32 s by default). With a microphone and `tiny` (no audio ahead), the face follows the voice about 0.16 s behind it; `nano` always waits for 0.16 s of audio, so 0.32 s.
+- In a page, the model needs its audio ahead of time: `LipSyncNode` plays its output `lip.delay` late (0.35 s by default). With a microphone and `tiny` (no audio ahead), the face follows the voice about 0.16 s behind it; `nano` always waits for 0.16 s of audio, so 0.32 s.
 - `LipSyncNode` needs AudioWorklet: a page served over https (or localhost) in a current browser. `tiny` takes about 20% of one CPU core while it runs with 0.16 s ahead and about 40% with none (as for a microphone); `nano` about 6%.
 - `lip.load()` sets the new model up on the worker that runs the stream. On a slow CPU (two cores) that can hold the face for half a second or more when you switch models mid-speech; await `lip.load()` for both models before the speech starts, and switch with `lip.start({ model })`.
 - ARKit rigs differ in how far each shape moves the face, so the same weights open one rig's mouth a little more than another's; the converter's weights are the best fit across the rigs it was fitted on.

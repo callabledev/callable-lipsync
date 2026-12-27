@@ -12,6 +12,9 @@ export interface LipSyncNodeOptions {
   arkit?: boolean;
   /** Seconds added to the delay for the computation, 0 to 1 (default 0.08). */
   margin?: number;
+  /** Seconds the face is drawn before its sound is heard, 0 to 0.5 (default 0.03): a screen shows a drawing one or two refreshes
+   * later, so the two then meet. Added to `delay`. Raise it for a display that shows its picture late, such as a TV. Not used with playback: false. */
+  lead?: number;
   /** URL of the folder with tiny/, nano/ and arkit/, relative to the page (default: this version's models on the jsDelivr CDN). */
   base?: string | URL;
   /** URL of onnxruntime-web's ort.wasm.min.mjs, relative to the page (default: the jsDelivr CDN). */
@@ -39,9 +42,9 @@ export declare class LipSyncNode {
   readonly input: GainNode;
   /** The same audio, `delay` seconds later: play this one. */
   readonly output: DelayNode;
-  /** Seconds between the audio at `input` and its frame. */
+  /** Seconds between the audio at `input` and the same audio at `output` (with playback: false, its frame). */
   readonly delay: number;
-  readonly model: ModelName; readonly ahead: number; readonly seed: number | null; readonly expressiveness: number; readonly playback: boolean;
+  readonly model: ModelName; readonly ahead: number; readonly seed: number | null; readonly expressiveness: number; readonly playback: boolean; readonly margin: number; readonly lead: number;
   /** The ARKit blendshape names, in the order of weights(). */
   readonly names: string[] | null;
   readonly running: boolean;
@@ -54,14 +57,14 @@ export declare class LipSyncNode {
   onwarning: ((err: Error) => void) | null;
   onprogress: ((p: { model: ModelName; bytes: number; total: number }) => void) | null;
   load(model: ModelName): Promise<ModelInfo>;
-  /** A new stream (head motion and blinks drawn anew, unless a fixed `seed` repeats them; frame() and weights() give null until its first frames; a new `ahead` changes the output's delay at once). Resolves to true once running,
+  /** A new stream (head motion and blinks drawn anew, unless a fixed `seed` repeats them; frame() and weights() give null until its first frames; a new `ahead` or `playback` changes the output's delay at once). Resolves to true once running,
    * false if a later start()/stop() replaced it; rejects (the old stream goes on) if the model fails to load. */
   start(options?: Pick<LipSyncNodeOptions, 'model' | 'ahead' | 'seed' | 'expressiveness' | 'playback'>): Promise<boolean>;
   stop(): void;
   set(options: { expressiveness?: number }): void;
   /** The audio clock's time of what is heard now (playback) or just came in. */
   now(): number;
-  /** The FLAME frame (118 numbers) for what is heard now, null before the first; the array is reused. With a `time`: that moment's frame as a new array, or null if it is not there (not computed yet, or already dropped). */
+  /** The FLAME frame (118 numbers) to draw now, for what is heard `lead` seconds from now; null before the first; the array is reused. With a `time`: exactly that moment's frame as a new array, or null if it is not there (not computed yet, or already dropped). */
   frame(time?: number): Float32Array | null;
   /** Its 51 ARKit weights, null before the first (or with arkit: false); like frame(). A worker restart after falling behind
    * holds the last face until the new stream's first frame. */

@@ -14,9 +14,9 @@ async function mono16k(buf, seconds) {
   const off = new OfflineAudioContext(1, seconds * 16000, 16000), src = off.createBufferSource(), b = off.createBuffer(1, seconds * buf.sampleRate, buf.sampleRate);
   b.copyToChannel(buf.getChannelData(0).subarray(0, seconds * buf.sampleRate), 0); src.buffer = b; src.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0);
 }
-window.run = async ({ model = 'tiny', ahead = 0.16, seconds = 12, rate = 48000, other = null, slow = false } = {}) => {          // other: a model to load midway (the stream must not wait for it); slow: a worker slower than real time
+window.run = async ({ model = 'tiny', ahead = 0.16, seconds = 12, rate = 48000, other = null, slow = false, lead } = {}) => {          // other: a model to load midway (the stream must not wait for it); slow: a worker slower than real time
   const ctx = new AudioContext({ sampleRate: rate }); await ctx.resume();
-  const lip = await LipSyncNode.create(ctx, { model, ahead, seed: 1, worker: slow ? 'slow-worker.js' : undefined, base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
+  const lip = await LipSyncNode.create(ctx, { model, ahead, lead, seed: 1, worker: slow ? 'slow-worker.js' : undefined, base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href });
   const got = new Map(), on = lip.message.bind(lip); let total = 0, newest = -1; lip.message = (m) => { on(m); if (m.type === 'frames' && m.stream === lip.stream) { total += m.count; newest = m.first + m.count - 1; for (let i = 0; i < m.count; i++) got.set(m.first + i, m.data[i * 118 + 103]); } };          // newest: in the stream as it is now (a restart counts from 0 again)
   const buf = await ctx.decodeAudioData(await (await fetch('../../examples/browser/audio/talk_997.mp3')).arrayBuffer());
   const clip = ctx.createBuffer(1, seconds * buf.sampleRate, buf.sampleRate); clip.copyToChannel(buf.getChannelData(0).subarray(0, seconds * buf.sampleRate), 0);
@@ -24,7 +24,7 @@ window.run = async ({ model = 'tiny', ahead = 0.16, seconds = 12, rate = 48000, 
   while (lip.t0 == null) await new Promise((r) => setTimeout(r, 20));          // start the clip on the stream's frame grid, so the frames sample it as the offline run does
   const t1 = lip.t0 + Math.ceil((ctx.currentTime + 0.3 - lip.t0) * 25) / 25; src.start(t1);
   if (other) setTimeout(() => lip.load(other).catch(() => {}), 3000);
-  const shown = []; let wlen = 0, behind = 0; await new Promise((done) => { const tick = () => { if (newest >= 0 && lip.t0 != null) behind = Math.max(behind, (lip.now() - lip.t0 - lip.delay) * 25 - newest); const f = lip.frame(), w = lip.weights(); if (f) shown.push([lip.now(), f[103]]); if (w) wlen = w.length; if (ctx.currentTime < t1 + seconds + lip.delay + 0.5) requestAnimationFrame(tick); else done(); }; tick(); });
+  const shown = []; let wlen = 0, behind = 0; await new Promise((done) => { const tick = () => { if (newest >= 0 && lip.t0 != null) behind = Math.max(behind, (lip.shown() - lip.t0 - lip.delay) * 25 - newest); const f = lip.frame(), w = lip.weights(); if (f) shown.push([lip.now(), f[103]]); if (w) wlen = w.length; if (ctx.currentTime < t1 + seconds + lip.delay + 0.5) requestAnimationFrame(tick); else done(); }; tick(); });
   // offline: the same audio from its start
   const ref = await LipSync.load(ort, { model, base: `../../models/${model}/`, ahead, seed: 1 }), x = await mono16k(clip, seconds), off = [];
   for (let i = 0; i < x.length; i += 640) off.push(...await ref.process(x.subarray(i, i + 640))); off.push(...await ref.flush());
@@ -33,13 +33,20 @@ window.run = async ({ model = 'tiny', ahead = 0.16, seconds = 12, rate = 48000, 
     let e = 0, n = 0; for (const [k, v] of got) { const u = k - shift - l / 10, i = Math.floor(u); if (i < 5 || i + 1 >= jaw.length - 5) continue; const r = jaw[i] + (u - i) * (jaw[i + 1] - jaw[i]); e += (v - r) ** 2; n++; }
     if (n && e / n < best[0]) best = [e / n, l / 10];
   }
-  let seen = [1e9, 0]; for (let l = -40; l <= 40; l++) {          // the same for what frame() showed at now(): the face in time with the sound
-    let e = 0, n = 0; for (const [t, v] of shown) { const u = (t - lip.t0 - lip.delay) * 25 - shift - l / 10, i = Math.floor(u); if (i < 5 || i + 1 >= jaw.length - 5) continue; const r = jaw[i] + (u - i) * (jaw[i + 1] - jaw[i]); e += (v - r) ** 2; n++; }
+  const wanted = lead ?? 0.03; let seen = [1e9, 0]; for (let l = -40; l <= 40; l++) {          // the same for what frame() gave at now(): it should lead the sound at `output`, which is lip.delay late, by lip.lead
+    let e = 0, n = 0; for (const [t, v] of shown) { const u = (t + wanted - lip.t0 - lip.delay) * 25 - shift - l / 10, i = Math.floor(u); if (i < 5 || i + 1 >= jaw.length - 5) continue; const r = jaw[i] + (u - i) * (jaw[i + 1] - jaw[i]); e += (v - r) ** 2; n++; }
     if (n && e / n < seen[0]) seen = [e / n, l / 10];
   }
   const sd = Math.sqrt(jaw.reduce((s, v) => s + v * v, 0) / jaw.length - (jaw.reduce((s, v) => s + v, 0) / jaw.length) ** 2);
-  const out = { model, ahead, rate, delay: lip.delay, frames: got.size, shown: shown.length, late: lip.stats.late, msPerFrame: lip.stats.ms / lip.stats.frames, lag: best[1], rmse: Math.sqrt(best[0]), shownLag: seen[1], shownRmse: Math.sqrt(seen[0]), jawSd: sd, behind, total, restarts: lip.stats.restarts, names: lip.names && lip.names.length, weights: wlen, lateWeights: lip.weights() ? 0 : 1 };
+  const out = { model, ahead, rate, lead: lip.lead, delay: lip.delay, delayTime: lip.output.delayTime.value, frames: got.size, shown: shown.length, late: lip.stats.late, msPerFrame: lip.stats.ms / lip.stats.frames, lag: best[1], rmse: Math.sqrt(best[0]), shownLag: seen[1], shownRmse: Math.sqrt(seen[0]), jawSd: sd, behind, total, restarts: lip.stats.restarts, names: lip.names && lip.names.length, weights: wlen, lateWeights: lip.weights() ? 0 : 1 };
   lip.dispose(); await ctx.close(); return out;
+};
+window.leads = async () => {          // the lead: added to the delay with playback, left out for a microphone, and out of range refused
+  const ctx = new AudioContext(), make = (o) => LipSyncNode.create(ctx, { start: false, base: '../../models/', ort: new URL('../../examples/browser/vendor/ort.wasm.min.mjs', location.href).href, ...o });
+  const lip = await make({ lead: 0.1 }), out = { heard: lip.delay, ahead: lip.shown() - lip.now() };
+  await lip.start({ playback: false }); out.mic = lip.delay; out.micAhead = lip.shown() - lip.now(); lip.dispose();
+  out.refused = []; for (const lead of [-0.1, 0.6, NaN, '0.1']) out.refused.push(await make({ lead }).then(() => false, (e) => e.message.includes('lead')));
+  await ctx.close(); return out;
 };
 window.broken = async (worker) => {          // a worker that never starts (missing, or throws): create() must reject, not hang
   const ctx = new AudioContext(), timeout = new Promise((r) => setTimeout(() => r('hung'), 20000));
