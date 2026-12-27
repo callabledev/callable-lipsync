@@ -12,6 +12,8 @@ Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), 
 
 Trained on English, might work on other languages.
 
+**New in 0.6.0**: the models now also drive [GNM Head](#gnm-head), Google's open parametric head model. See the [version history](#version-history).
+
 <br/>
 
 https://github.com/user-attachments/assets/97ec4c40-ae69-43ae-af04-013418704521
@@ -271,7 +273,12 @@ for (const frame of await model.process(samples)) {
 
 It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' faces do what the frame's face does: the converter was fitted on several rigs, comparing the lips, the chin, the eyelids and the brows. On the rigs it was checked on, the lips come together in 93-100% of the frames where `tiny`'s lips do, the mouth opens 0.86-0.98 as far, and blinks close the eyes. The eight `eyeLook` weights come from the eyes' rotation. The head, neck and chest rotations and the travel are not blendshapes: apply them to your rig's bones from the frame itself.
 
+<a name="gnm-head"></a>
 **GNM Head**
+
+<img src="https://raw.githubusercontent.com/callabledev/callable-lipsync/main/examples/browser/assets/gnm.jpg" alt="The same frame of tiny on two heads: FLAME 2023 Open on the left, GNM Head v4 on the right" width="640" />
+
+The same frame of `tiny` on FLAME 2023 Open and on GNM Head ([video with sound](https://research.callable.com.ai/lipsync/#gnm)).
 
 [GNM Head](https://github.com/google/GNM) is Google's open parametric head model (Apache 2.0), with its own teeth, tongue and eyes. `Gnm` turns the frames into its parameters, version 4, in the form its own code takes them. It works for `tiny` and `nano`, and gives the same numbers in both packages.
 
@@ -362,7 +369,7 @@ requestAnimationFrame(draw);
 - ✅ JavaScript package (`npm install callable-lipsync`), for browsers and Node
 - ✅ FLAME 2023 Open output
 - ✅ ARKit blendshape converter in both packages
-- ✅ GNM Head converter in both packages
+- ✅ GNM Head converter in both packages (0.6.0)
 - ✅ Browser demo, with your own audio or your microphone
 - ✅ Benchmarks against 13 other speech-to-face models
 - ✅ `LipSyncNode`: any Web Audio source in, the face in time with what is heard out
@@ -373,6 +380,20 @@ requestAnimationFrame(draw);
 - ⬜ Unreal Engine MetaHuman support
 - ⬜ VRM model support
 - ⬜ Unity support
+
+<br/>
+<h2 align="center">Version history</h2>
+<br/>
+
+| Version | Date | What changed |
+|---|---|---|
+| [0.6.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.6.0) | 2026-12-27 | **GNM Head output**: `Gnm` turns the frames of both models into the parameters of Google's GNM Head v4, in Python and JavaScript. The models are the same as in 0.5.0. |
+| [0.5.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.5.0) | 2026-12-12 | **Livelier brows in `tiny`**: they move twice as much and follow the voice a little better, with the lips as accurate as before. |
+| [0.4.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.4.0) | 2026-12-04 | **New ARKit converter**, fitted on several rigs: lips and blinks close, brows keep their size, and the cheeks no longer puff by mistake. Its data is 39 kB instead of 1.2 MB. |
+| [0.3.1](https://github.com/callabledev/callable-lipsync/releases/tag/v0.3.1) | 2026-11-30 | `driveTalkingHead` keeps the body and head where the model puts them, and its new `shapes` option scales single blend shapes for a rig. |
+| [0.3.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.3.0) | 2026-11-30 | **In a web page, on any audio**: `LipSyncNode` keeps the face in time with what is heard, `driveTalkingHead` drives TalkingHead avatars, and the demo follows your microphone. |
+| [0.2.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.2.0) | 2026-11-29 | **Lips that close**: on p, b and m the lips meet 93% (`tiny`) and 91% (`nano`) of the time, up from 75% and 45%. Real speakers: 92%. |
+| [0.1.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.1.0) | 2026-11-28 | First release: `tiny` and `nano`, streaming, for Python and JavaScript, with ARKit output and a browser demo. |
 
 <br/>
 <h2 align="center">Links</h2>
