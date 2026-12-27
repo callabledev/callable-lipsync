@@ -6,8 +6,11 @@
 // in for the rest), the head `known` frames more past that (12 = 0.64 s in all; 8, 4, 0; -4 with wait 0 = none).
 // `quiet` (default on): after 0.4 s without sound the mouth is eased to the model's closed pose (meta.closed), and released as sound returns.
 // `floor`: the level of a faint noise added to the audio (1e-4 = -80 dB; 0 = none), so that long digital silence reads as a quiet room.
+// `brows`: how much of the brows' extra slow motion to add (1; 0 = none). From speech alone the models get the quick beats of the brows right, but people also raise or
+// lower them and stay there for a second or two, further than the models do: the slow part of the brows' height is made larger by meta.json's `brows.gain`.
 // Every block of the network keeps its past outputs, so a new 40 ms of audio costs one frame of each block.
 const FRAME = 640, LOUD = 1e-5, HOLD = 10;          // samples a frame; the mean square of a frame with sound in it (-50 dB); frames after the last sound before the mouth is eased shut
+const BROW_SLOW = 0.04 / 0.6, BROW_USUAL = 0.04 / 5, BROW_MOST = 3;          // per frame: how fast the brows' slow part (0.6 s) and their usual height (5 s) follow; mm: the slow part never adds more than this
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export class Engine {
@@ -19,8 +22,8 @@ export class Engine {
     e.layers = []; let src = 'e'; e.meta.trunk.forEach((b, i) => { e.layers.push({ name: 't' + i, src, ...b }); src = 't' + i; }); e.hName = src; e.meta.slow.forEach((b, i) => { e.layers.push({ name: 's' + i, src, ...b }); src = 's' + i; }); e.sName = src;
     e.zero = new Float32Array(e.meta.width); e.reset({}); return e;
   }
-  reset({ known = 12, wait = 4, guide = 2, temp = 1, blinkTemp = 1, smooth = 0.75, seed = 1, hop = null, record = false, floor = 1e-4, quiet = true } = {}) {
-    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet }); this.en = []; this.en0 = 0; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
+  reset({ known = 12, wait = 4, guide = 2, temp = 1, blinkTemp = 1, smooth = 0.75, seed = 1, hop = null, record = false, floor = 1e-4, quiet = true, brows = 1 } = {}) {
+    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet, brows }); this.browSlow = null; this.browUsual = null; this.browN = 0; this.en = []; this.en0 = 0; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
     this.hop = hop || (wait === m.future && known >= m.stride ? m.stride : 1); this.rand = rng(seed); this.blinkRand = rng(seed ^ 0x9e3779b9);          // blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
     this.audio = new Float32Array(1 << 16); this.a0 = 0; this.an = 0;          // samples [a0, an) are held
     this.col = { e: [] }; this.n = { e: 0 }; for (const l of this.layers) { this.col[l.name] = []; this.n[l.name] = 0; }          // each block's outputs per frame, final up to n
@@ -63,10 +66,10 @@ export class Engine {
   async faces(H) {          // output frames [nface, nface + H): face, upper face, blinks
     const m = this.meta, w = m.width, hs = new Float32Array(H * w), fh = new Float32Array(2 * w * H);
     for (let i = 0; i < H; i++) { const t = this.nface + i, [h, s] = this.wait === m.future ? [this.col[this.hName][t], this.col[this.sName][t]] : await this.spec(t); hs.set(h, i * w); for (let c = 0; c < w; c++) { fh[c * H + i] = h[c]; fh[(w + c) * H + i] = s[c]; } }
-    const fc = new Float32Array((await this.run('face', { h: this.t(hs, [H, w]) })).face.data), closed = this.meta.closed;
+    const fc = new Float32Array((await this.run('face', { h: this.t(hs, [H, w]) })).face.data), closed = this.meta.closed, gates = [];
     for (let i = 0; i < H; i++) {          // no sound for a while (as far as this frame may hear): the mouth eases to the model's own closed pose. Left alone it drifts half open in long silences
       const tt = this.nface + i, upto = Math.min(this.en0 + this.en.length - 1, tt + this.wait); for (let k = Math.max(this.en0, tt - HOLD); k <= upto; k++) if (this.en[k - this.en0]) this.lastLoud = Math.max(this.lastLoud, k);
-      const silent = this.lastLoud < tt - HOLD; this.gate = silent ? this.gate + 0.2 * (1 - this.gate) : this.gate * 0.45; const gt = this.quiet && closed ? this.gate : 0;
+      const silent = this.lastLoud < tt - HOLD; this.gate = silent ? this.gate + 0.2 * (1 - this.gate) : this.gate * 0.45; const gt = this.quiet && closed ? this.gate : 0; gates.push(gt);
       if (this.record) this.log.face.push(Array.from(fc.subarray(i * 101, i * 101 + 101)));
       if (gt > 1e-3) for (let c = 0; c < 101; c++) fc[i * 101 + c] += gt * (closed[c] - fc[i * 101 + c]);
     }
@@ -77,7 +80,7 @@ export class Engine {
       if (this.blinkStart >= 0 && tt - this.blinkStart < B.len) for (let k = 0; k < Z; k++) z[i * Z + k] += this.template[(tt - this.blinkStart) * Z + k];
     }
     const o = await this.run('open', { face: this.t(fc, [H, 101]), z: this.t(z, [H, Z]) });
-    for (let i = 0; i < H; i++) this.face[this.nface + i] = { expr: o.expr.data.slice(i * 100, i * 100 + 100), jaw: o.jaw.data.slice(i * 3, i * 3 + 3) };
+    for (let i = 0; i < H; i++) this.face[this.nface + i] = { expr: o.expr.data.slice(i * 100, i * 100 + 100), jaw: o.jaw.data.slice(i * 3, i * 3 + 3), gate: gates[i] };
     this.nface += H;
   }
   async sides() {          // what the audio sides say for the frames whose features are final
@@ -113,6 +116,16 @@ export class Engine {
     const upto = Math.min(this.en0 + this.en.length - 1, tt + this.wait); for (let k = Math.max(this.en0, tt - HOLD); k <= upto; k++) if (this.en[k - this.en0]) this.lastLoud = Math.max(this.lastLoud, k);
     this.gate = this.lastLoud < tt - HOLD ? this.gate + 0.2 * (1 - this.gate) : this.gate * 0.45; return this.quiet && this.meta.closed ? this.gate : 0;
   }
+  raise(expr, gate) {          // one frame's expression (frames in order), in place, with the slow part of the brows' motion made larger; gate: how far the face has eased to rest in a silence (a rest is no expression: it is left as it is)
+    const b = this.meta.brows, g = b ? this.brows * b.gain : 0; if (!g) return expr;
+    let now = 0; for (let k = 0; k < 100; k++) now += expr[k] * b.read[k];          // the brows' height, mm
+    if (!Number.isFinite(now)) return expr;          // broken audio: one bad frame must not stay in the running averages
+    if (this.browSlow === null) this.browSlow = this.browUsual = now;
+    now += gate * (this.browUsual - now); this.browN += 1 - gate; const first = 1 / Math.max(this.browN, 1);          // plain averages until there is enough talking to follow: the first frame alone may be a brow beat
+    this.browSlow += Math.max(first, BROW_SLOW) * (now - this.browSlow); this.browUsual += Math.max(first, BROW_USUAL) * (now - this.browUsual);
+    const more = BROW_MOST * Math.tanh(g * (this.browSlow - this.browUsual) / BROW_MOST); for (let k = 0; k < 100; k++) expr[k] += more * b.move[k];
+    return expr;
+  }
   async stepNano() {
     const m = this.meta, w = m.width, done = [], have = Math.floor(this.an / FRAME), t0 = performance.now(); if (have > this.n.e) await this.final(have);
     for (let lim = Math.min(this.n[this.hName], this.n[this.sName]); this.out < lim;) {
@@ -121,7 +134,7 @@ export class Engine {
       for (let i = 0; i < H; i++) {
         const d = new Float32Array(118), fc = new Float32Array(103); fc.set(o.expr.data.subarray(i * 100, i * 100 + 100)); fc.set(o.jaw.data.subarray(i * 3, i * 3 + 3), 100); if (this.record) this.log.face.push(Array.from(fc));
         const gt = this.mute(this.out); if (gt > 1e-3) for (let c = 0; c < 103; c++) fc[c] += gt * (closed[c] - fc[c]);
-        d.set(fc.subarray(0, 100)); d.set(fc.subarray(100, 103), 103); d.set(o.rot.data.subarray(i * 3, i * 3 + 3), 106);          // the head's rotation goes on the neck
+        d.set(this.raise(fc.subarray(0, 100), gt)); d.set(fc.subarray(100, 103), 103); d.set(o.rot.data.subarray(i * 3, i * 3 + 3), 106);          // the head's rotation goes on the neck
         done.push({ index: this.out, data: d }); const old = this.out - 160; if (old >= 0) for (const k in this.col) delete this.col[k][old]; this.out++; this.ms.frames++;
       }
     }
@@ -140,7 +153,7 @@ export class Engine {
     while (this.nb * S < this.nface && this.naux >= this.nb * S + this.known) await this.block();
     this.ms.tokens += performance.now() - t0;
     while (this.out < this.nface && this.out < this.nb * S) {
-      const fr = this.face[this.out], p = this.pose[this.out], d = new Float32Array(118); d.set(fr.expr); d.set(p.subarray(0, 3), 100); d.set(fr.jaw, 103); d.set(p.subarray(3, 15), 106);
+      const fr = this.face[this.out], p = this.pose[this.out], d = new Float32Array(118); d.set(this.raise(fr.expr, fr.gate)); d.set(p.subarray(0, 3), 100); d.set(fr.jaw, 103); d.set(p.subarray(3, 15), 106);
       done.push({ index: this.out, data: d }); delete this.face[this.out]; delete this.pose[this.out]; const old = this.out - 160; if (old >= 0) { delete this.aux[old]; for (const k in this.col) delete this.col[k][old]; } this.out++; this.ms.frames++;
     }
     return done;

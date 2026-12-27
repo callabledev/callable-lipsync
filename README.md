@@ -12,7 +12,7 @@ Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), 
 
 Trained on English, might work on other languages.
 
-**New in 0.6.0**: the models now also drive [GNM Head](#gnm-head), Google's open parametric head model. See the [version history](#version-history).
+**New in 0.7.0**: livelier brows. They now move about as much as real speakers' do. See the [version history](#version-history).
 
 <br/>
 
@@ -387,6 +387,7 @@ requestAnimationFrame(draw);
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.7.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.7.0) | 2026-12-27 | **Livelier brows** in both models: they rise, drop and stay there about as far as real speakers' do. The lips, blinks and head are as before. |
 | [0.6.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.6.0) | 2026-12-27 | **GNM Head output**: `Gnm` turns the frames of both models into the parameters of Google's GNM Head v4, in Python and JavaScript. The models are the same as in 0.5.0. |
 | [0.5.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.5.0) | 2026-12-12 | **Livelier brows in `tiny`**: they move twice as much and follow the voice a little better, with the lips as accurate as before. |
 | [0.4.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.4.0) | 2026-12-04 | **New ARKit converter**, fitted on several rigs: lips and blinks close, brows keep their size, and the cheeks no longer puff by mistake. Its data is 39 kB instead of 1.2 MB. |

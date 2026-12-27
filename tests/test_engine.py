@@ -130,3 +130,55 @@ writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(out.buffer));"""
     (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
     got = np.fromfile(tmp_path / "g.f32", np.float32).reshape(-1, 398); g = Gnm()(f)
     assert np.abs(got - np.concatenate([g.expression, g.rotations.reshape(-1, 12), g.translation], 1)).max() < 1e-5
+
+
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_brows_slow_part_is_larger(model):
+    x = np.concatenate([speech_like(6.0, seed=i) for i in range(2)]); m = LipSync(model, seed=1); e = m.engine; on = np.concatenate([m(x), m.flush()])
+    e.brow_gain = 0.0; m.reset(seed=1); off = np.concatenate([m(x), m.flush()]); d = on - off
+    assert not d[:, 100:].any() and np.abs(d[0]).max() == 0          # the expression only, from the face the model starts with
+    more = d[:, :100] @ e.brow_read          # mm
+    assert np.abs(d[:, :100] - np.outer(more, e.brow_move)).max() < 1e-4 and 0.05 < np.abs(more).max() < 3          # along one direction, within its limit
+    assert np.abs(np.diff(more)).max() < 0.4 * np.abs(more).max()          # slowly
+    a = Arkit(model); mouth = [i for i, n in enumerate(a.names) if n.startswith(("jaw", "mouth"))]
+    assert np.abs(a(on) - a(off))[:, mouth].max() < 0.01          # the lips stay as they were
+    m = LipSync(model, seed=1); m(x[:40000]); m.reset(seed=1); assert np.array_equal(np.concatenate([m(x), m.flush()]), on)          # a new stream starts over
+
+
+def test_brows_recover_from_a_broken_sample():
+    x = np.concatenate([speech_like(4.0, seed=i) for i in range(3)]); x[16000] = np.nan
+    f = animate(x, model="nano"); assert not np.isfinite(f).all() and np.isfinite(f[-50:]).all()          # nano forgets what it heard a few seconds ago, and so do its brows
+
+
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_brows_left_alone_in_silence(model):
+    quiet = np.zeros(16000 * 4, np.float32); x = np.concatenate([quiet, speech_like(4.0), quiet])
+    m = LipSync(model, seed=1); e = m.engine; on = np.concatenate([m(x), m.flush()]); gain, e.brow_gain = e.brow_gain, 0.0; m.reset(seed=1); off = np.concatenate([m(x), m.flush()])
+    more = np.abs((on - off)[:, :100] @ e.brow_read)
+    muted, given, mute, up = [], [], e._mute, e._raise; e._mute = lambda t: muted.append(mute(t)) or muted[-1]; e._raise = lambda f, g: given.append(g) or up(f, g)
+    m.reset(seed=1); m(x); assert len(given) > 200 and max(given) > 0.9 and given == muted[:len(given)]          # each frame with its own silence value
+    assert not more[:95].any() and more[100:200].max() > 0.05 and more[-15:].max() < 0.02          # nothing before the first sound, and nothing left a few seconds after the last
+
+
+def test_brows_setting_limit_and_start():
+    x = speech_like(4.0); m = LipSync("nano", seed=1); e = m.engine; gain = e.brow_gain
+    m.reset(seed=1); e.brows = 0; none = np.concatenate([m(x), m.flush()]); e.brow_gain = 0.0; m.reset(seed=1); assert np.array_equal(np.concatenate([m(x), m.flush()]), none)          # brows=0 is the model's own motion
+    up = lambda mm: (mm * e.brow_move).astype(np.float32); added = lambda f: float((e._raise(f, 0.0) - f) @ e.brow_read)
+    e.brow_gain = gain; m.reset(seed=1); [e._raise(up(0), 0.0) for _ in range(100)]; far = [added(up(50)) for _ in range(50)]; assert 2.9 < max(far) < 3.01          # never more than 3 mm
+    m.reset(seed=1); start = [added(up(2 if i < 5 else 0)) for i in range(100)]; assert abs(np.mean(start)) < 0.5          # a brow beat in the first frames does not become the usual height
+    m.reset(seed=1); [e._raise(up(2), 0.0) for _ in range(5)]; [e._raise(up(0), 1.0) for _ in range(150)]; assert abs(np.mean([added(up(0)) for _ in range(100)])) < 0.5          # nor with a long silence after it
+
+
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/engine.js")
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_brows_python_and_javascript_agree(tmp_path, model):
+    m = LipSync(model, seed=1); e = m.engine; e.brows = 0; x = np.concatenate([speech_like(4.0), np.zeros(32000, np.float32), speech_like(4.0, seed=1)]); f = np.concatenate([m(x), m.flush()])[:, :100]; f[60] = np.nan
+    gate = np.zeros(len(f)); gate[100:150] = 1 - 0.8 ** np.arange(1, 51); gate[150:160] = 0.45 ** np.arange(1, 11)
+    m.reset(seed=1); want = np.stack([e._raise(a, g) for a, g in zip(f, gate)]); f.astype("<f4").tofile(tmp_path / "f.f32")
+    brows = {"gain": e.brow_gain, "read": e.brow_read.tolist(), "move": e.brow_move.tolist()}; q = lambda p: json.dumps(str(p))
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Engine }} from {q((ARKIT_JS.parent / "engine.js").as_uri())};
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), gate = {json.dumps(gate.tolist())}, e = Object.create(Engine.prototype);
+Object.assign(e, {{ meta: {{ brows: {json.dumps(brows)} }}, brows: 1, browSlow: null, browUsual: null, browN: 0 }}); gate.forEach((g, i) => e.raise(F.subarray(i * 100, i * 100 + 100), g));
+writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(F.buffer));"""
+    (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
+    got = np.fromfile(tmp_path / "g.f32", "<f4").reshape(-1, 100); assert np.nanmax(np.abs(want - f)) > 0.01 and np.array_equal(np.isnan(got), np.isnan(want)) and np.nanmax(np.abs(got - want)) < 1e-5
