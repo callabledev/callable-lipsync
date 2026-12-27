@@ -19,6 +19,7 @@ export class Gnm {
     const meta = JSON.parse(new TextDecoder().decode(await load('gnm.json'))); return new Gnm(meta, await load('gnm.bin'));
   }
   constructor(meta, buf) {
+    if (ArrayBuffer.isView(buf)) buf = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);          // a Node Buffer from your own load
     const a = meta.arrays.matrix; [this.rows, this.cols] = a.shape; this.matrix = new Float32Array(buf, a.offset, this.rows * this.cols);
     this.version = meta.version; this.joints = meta.joints; this.x = new Float64Array(this.cols); this.R = new Float64Array(9);
     this.out = { expression: new Float32Array(meta.expression), rotations: new Float32Array(12), translation: new Float32Array(3) };

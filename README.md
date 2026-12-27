@@ -277,13 +277,13 @@ It takes under 0.1 ms a frame. The weights are the ones that make ARKit rigs' fa
 
 ```python3
 from callable_lipsync import LipSync, Gnm
-from gnm.shape import gnm_numpy                # Google's package
+from gnm.shape import gnm_numpy                # Google's package, from its repository (Python 3.12 or newer)
 
 model, gnm = LipSync("tiny"), Gnm()
 head = gnm_numpy.GNM.from_remote(version=gnm_numpy.GNMMajorVersion.V4, variant=gnm_numpy.GNMVariant.HEAD)
 
 g = gnm(model(chunk))                          # g.expression (n, 383), g.rotations (n, 4, 3), g.translation (n, 3)
-vertices = head(identity, g.expression, g.rotations, g.translation)   # identity: (n, 253), any face
+vertices = head(None, g.expression, g.rotations, g.translation)   # (n, 17821, 3); None: the average face, or an identity for each frame, (n, 253)
 ```
 
 ```js
@@ -293,7 +293,7 @@ const gnm = await Gnm.load({ base: '/models/gnm/' });                    // in N
 const { expression, rotations, translation } = gnm.convert(frame);       // 383, 4 x 3 and 3 numbers
 ```
 
-The converter is one fixed matrix (153 kB), fitted so that GNM's face moves as the FLAME face does, millimetre for millimetre. On speech it was not fitted on, the opening between the lips differs by 0.15 mm on average, and the lips stay together in 97% of the frames where `tiny`'s do. GNM has no jaw joint: its expression opens the mouth, and its teeth and tongue follow. The rotations are for its neck, head, left eye and right eye joints. Its 32 tongue shapes and the pupil size stay at zero.
+The converter is one fixed matrix (153 kB), fitted so that GNM's face moves as the FLAME face does, millimetre for millimetre. On speech it was not fitted on, the opening between the lips differs by 0.12-0.16 mm on average, and the lips stay together in 96-99% of the frames where the FLAME face's do (`tiny` and `nano`). GNM has no jaw joint: its expression opens the mouth, and its teeth and tongue follow. The rotations are for its neck, head, left eye and right eye joints. Its 32 tongue shapes and the pupil size stay at zero.
 
 <br/>
 

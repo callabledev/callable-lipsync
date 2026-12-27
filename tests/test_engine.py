@@ -123,7 +123,7 @@ def test_gnm_python_and_javascript_agree(tmp_path):
     f = np.concatenate([animate(speech_like(), model=m, seed=2) for m in ("tiny", "nano")]).astype(np.float32); f.tofile(tmp_path / "f.f32")
     q = lambda p: json.dumps(str(p)); data = _gnm_path()
     script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Gnm }} from {q((ARKIT_JS.parent / "gnm.js").as_uri())};
-const get = async (n) => {{ const b = readFileSync({q(data)} + '/' + n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }}, gnm = await Gnm.load({{ load: get }});
+const get = async (n) => readFileSync({q(data)} + '/' + n), gnm = await Gnm.load({{ load: get }});
 const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), n = F.length / 118, out = new Float32Array(n * 398);
 for (let i = 0; i < n; i++) {{ const g = gnm.convert(F.subarray(i * 118, i * 118 + 118)); out.set(g.expression, i * 398); out.set(g.rotations, i * 398 + 383); out.set(g.translation, i * 398 + 395); }}
 writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(out.buffer));"""

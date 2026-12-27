@@ -6,7 +6,7 @@ export type ModelName = 'tiny' | 'nano';
 export type Load = (name: string) => Promise<ArrayBuffer>;
 export interface Settings { ahead?: 0.64 | 0.48 | 0.32 | 0.16 | 0.08 | 0; seed?: number | null; expressiveness?: number }
 export interface LoadOptions extends Settings { model?: ModelName; base?: string | null; load?: Load | null; session?: object | null }
-export declare function loader(model?: ModelName, base?: string | null): Promise<Load>;
+export declare function loader(model?: ModelName | 'arkit' | 'gnm', base?: string | null): Promise<Load>;
 export declare class LipSync {
   static load(ort: unknown, options?: LoadOptions): Promise<LipSync>;
   readonly nano: boolean; ahead: number; expressiveness: number; seed: number;
