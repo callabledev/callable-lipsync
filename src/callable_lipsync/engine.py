@@ -14,6 +14,8 @@ LOUD = 1e-5          # the mean square of a frame with sound in it (-50 dB)
 HOLD = 10            # frames after the last sound before the mouth is eased shut
 BROW_SLOW, BROW_USUAL = 0.04 / 0.6, 0.04 / 5          # per frame: how fast the brows' slow part (0.6 s) and their usual height (5 s) follow
 BROW_MOST = 3.0          # mm: the slow part never adds more than this
+LIPS_SHUT, LIPS_HOLD, LIPS_FAR = 0.5, 2.0, 4.0          # mm between the lips: as good as shut; where a second closure stops; open for real
+LIPS_FIRM, LIPS_SOFT, LIPS_SPAN = -1.2, -0.8, 7          # mm: lips that overlap this much mean to close (m, b, p), and less than this do not; frames from one closure to the next
 _M = 0xFFFFFFFF
 
 
@@ -50,6 +52,9 @@ class Engine:
       brows         how much of the brows' extra slow motion to add (0 = none). From speech alone the models get the quick
                     beats of the brows right, but people also raise or lower them and stay there for a second or two, further
                     than the models do: the slow part of the brows' height is made larger by meta.json's `brows.gain`
+      steady        how much of the extra closures to take out (0 = none). Between two quick closures the lips open a little, and in people
+                    one of the two is usually only a small opening; the models shut the lips there too, which looks like a flutter.
+                    So the second closure stays a little open, unless the lips press on each other as for m, b and p
     """
 
     def __init__(self, path, threads=1, providers=("CPUExecutionProvider",)):
@@ -75,14 +80,16 @@ class Engine:
         self.zero = np.zeros(m["width"], np.float32)
         self.closed = np.asarray(m["closed"], np.float64) if m.get("closed") else None
         b = m.get("brows"); self.brow_gain, self.brow_read, self.brow_move = (b["gain"], np.asarray(b["read"], np.float64), np.asarray(b["move"], np.float64)) if b else (0.0, None, None)
+        l = m.get("lips"); self.lip_read, self.lip_zero, self.lip_move = (np.asarray(l["read"], np.float64), l["zero"], np.asarray(l["move"], np.float64)) if l else (None, 0.0, None)
         self.reset()
 
-    def reset(self, known=12, wait=4, guide=2.0, temp=1.0, blink_temp=1.0, smooth=0.75, seed=1, hop=None, floor=1e-4, quiet=True, brows=1.0):
+    def reset(self, known=12, wait=4, guide=2.0, temp=1.0, blink_temp=1.0, smooth=0.75, seed=1, hop=None, floor=1e-4, quiet=True, brows=1.0, steady=1.0):
         m = self.meta
         if self.nano:
             wait, known, hop = m["future"], 0, 1
         self.known, self.wait, self.guide, self.temp, self.blink_temp, self.smooth, self.floor, self.quiet = known, wait, guide, temp, blink_temp, smooth, floor, quiet
         self.brows, self.brow_slow, self.brow_usual, self.brow_n = brows, None, None, 0
+        self.steady, self.lip_age, self.lip_top, self.lip_keep, self.lip_more = steady, LIPS_SPAN + 1, 0.0, 1.0, 0.0
         self.en, self.en0, self.en_rest, self.last_loud, self.gate = [], 0, np.zeros(0), -1e9, 0.0          # en[k - en0]: is there sound in frame k
         self.hiss, self.rand, self.blink_rand = _Rng(0x5BD1E995), _Rng(seed), _Rng((int(seed) ^ 0x9E3779B9) & _M)          # the noise floor is the same on every run; blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
         self.hop = hop or (m["stride"] if wait == m["future"] and known >= m["stride"] else 1)
@@ -190,6 +197,28 @@ class Engine:
         more = BROW_MOST * np.tanh(g * (self.brow_slow - self.brow_usual) / BROW_MOST)
         return (expr + more * self.brow_move).astype(np.float32)
 
+    def _part(self, expr, jaw, gate=0.0):          # one frame's expression and jaw (frames in order), without the extra closures of the lips; gate: how far the mouth is eased shut in a silence
+        if self.lip_read is None or not self.steady:
+            return expr, jaw
+        gap = float(expr.astype(np.float64) @ self.lip_read[:100] + jaw.astype(np.float64) @ self.lip_read[100:]) + self.lip_zero          # mm between the lips; negative: they overlap
+        if not np.isfinite(gap):
+            return expr, jaw
+        self.lip_age += 1; self.lip_top = max(self.lip_top, gap)          # frames since the lips were seen shut, and the furthest they have parted since
+        if gap >= LIPS_FAR:          # a real opening: the next closure is one of its own
+            self.lip_age = LIPS_SPAN + 1
+        room = max(min(self.lip_top, LIPS_HOLD) - gap, 0.0); firm = min(max((LIPS_SOFT - gap) / (LIPS_SOFT - LIPS_FIRM), 0.0), 1.0)
+        self.lip_keep = min(self.lip_keep, 1.0 - firm) if room else 1.0          # a closure that was let through stays so until the lips part
+        if self.lip_age <= LIPS_SPAN and self.lip_top >= LIPS_SHUT + 0.5:
+            self.lip_more = self.lip_keep * room
+        else:          # too long after the last closure to be an extra one: let go gently
+            self.lip_more = min(0.5 * self.lip_more, self.lip_keep * room)
+        more = self.lip_more * self.steady * (1.0 - gate)
+        if gap + more < LIPS_SHUT and more < 0.05:          # seen shut
+            self.lip_age, self.lip_top, self.lip_more = 0, gap, 0.0
+        if more < 1e-3:
+            return expr, jaw
+        return (expr + more * self.lip_move[:100]).astype(np.float32), (jaw + more * self.lip_move[100:]).astype(np.float32)
+
     # ---- tiny
     def _faces(self, H):          # output frames [nface, nface + H): face, upper face, blinks
         m = self.meta; w = m["width"]; hs = np.empty((H, w), np.float32); fh = np.empty((1, 2 * w, H), np.float32)
@@ -283,7 +312,7 @@ class Engine:
                 fc = np.concatenate([o["expr"][i], o["jaw"][i]]); gt = self._mute(self.out)
                 if gt > 1e-3:
                     fc = (fc.astype(np.float64) + gt * (self.closed - fc)).astype(np.float32)
-                d = np.zeros(118, np.float32); d[:100] = self._raise(fc[:100], gt); d[103:106] = fc[100:]; d[106:109] = o["rot"][i]          # the head's rotation goes on the neck
+                d = np.zeros(118, np.float32); d[:100], d[103:106] = self._part(self._raise(fc[:100], gt), fc[100:], gt); d[106:109] = o["rot"][i]          # the head's rotation goes on the neck
                 done.append(d); self._forget(); self.out += 1
         return done
 
@@ -305,6 +334,6 @@ class Engine:
                 self._block()
             while self.out < self.nface and self.out < self.nb * S:
                 (expr, jaw, gate), p = self.face.pop(self.out), self.pose.pop(self.out)
-                d = np.zeros(118, np.float32); d[:100] = self._raise(expr, gate); d[100:103] = p[:3]; d[103:106] = jaw; d[106:118] = p[3:15]
+                d = np.zeros(118, np.float32); d[:100], d[103:106] = self._part(self._raise(expr, gate), jaw, gate); d[100:103] = p[:3]; d[106:118] = p[3:15]
                 done.append(d); self._forget(); self.out += 1
         return np.stack(done) if done else np.zeros((0, 118), np.float32)
