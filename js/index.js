@@ -7,15 +7,16 @@
 import { Engine } from './engine.js';
 export { Engine };
 export { Arkit } from './arkit.js';
+export { Gnm } from './gnm.js';
 
-export const VERSION = '0.5.0';          // this package's version (kept equal to package.json's by the tests)
+export const VERSION = '0.6.0';          // this package's version (kept equal to package.json's by the tests)
 export const SAMPLE_RATE = 16000, FPS = 25, FRAME = 640;
 // what the 118 numbers of a frame are: [first, one past the last]. Rotations are axis-angle, in radians.
 export const LAYOUT = { expression: [0, 100], chest: [100, 103], jaw: [103, 106], neck: [106, 109], leftEye: [109, 112], rightEye: [112, 115], travel: [115, 118] };
 // seconds of audio ahead of a frame -> the engine's settings; `ready`: frames after a frame's own start until it is computed
 export const AHEAD = { 0.64: { known: 12, wait: 4, ready: 16 }, 0.48: { known: 8, wait: 4, ready: 12 }, 0.32: { known: 4, wait: 4, ready: 8 }, 0.16: { known: 0, wait: 4, ready: 5 }, 0.08: { known: -2, wait: 2, ready: 3 }, 0: { known: -4, wait: 0, ready: 1 } };
 
-// A function that fetches a model's files ('tiny', 'nano', or 'arkit' for the blendshape converter's data): from `base` (a URL ending in /), or, in Node, from this package's models/ folder.
+// A function that fetches a model's files ('tiny', 'nano', or 'arkit' and 'gnm' for the converters' data): from `base` (a URL ending in /), or, in Node, from this package's models/ folder.
 export async function loader(model = 'tiny', base = null) {
   if (base) return async name => { const r = await fetch(base + name); if (!r.ok) throw new Error(`callable-lipsync: ${base + name}: ${r.status}`); return r.arrayBuffer(); };
   if (typeof process === 'undefined' || !process.versions?.node) throw new Error('callable-lipsync: in a browser, pass { base } (the URL of the folder with the model\'s files)');

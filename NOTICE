@@ -2,3 +2,6 @@ callable-lipsync
 Copyright 2026 Callable
 
 This product includes callable-lipsync, a speech-to-face model by Callable.
+
+models/gnm was fitted to the shapes of GNM Head (https://github.com/google/GNM, Copyright Google LLC, Apache License 2.0)
+and FLAME 2023 Open (https://flame.is.tue.mpg.de/, CC BY 4.0). Neither model is included.

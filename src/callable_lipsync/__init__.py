@@ -6,7 +6,7 @@
         frames = model(chunk)              # (n, 118): the frames this audio settled
 
 A frame is 118 numbers: see LAYOUT. Rotations are axis-angle, in radians.
-For a rig with ARKit blendshapes: Arkit("tiny")(frames) gives the 51 weights.
+For a rig with ARKit blendshapes: Arkit("tiny")(frames) gives the 51 weights. For Google's GNM Head: Gnm()(frames).
 """
 from pathlib import Path
 
@@ -14,9 +14,10 @@ import numpy as np
 
 from .arkit import Arkit
 from .engine import FRAME, Engine
+from .gnm import Gnm
 
-__version__ = "0.5.0"
-__all__ = ["LipSync", "animate", "Arkit", "Engine", "LAYOUT", "MODELS", "AHEAD", "SAMPLE_RATE", "FPS"]
+__version__ = "0.6.0"
+__all__ = ["LipSync", "animate", "Arkit", "Gnm", "Engine", "LAYOUT", "MODELS", "AHEAD", "SAMPLE_RATE", "FPS"]
 
 SAMPLE_RATE, FPS = 16000, 25
 MODELS = ("tiny", "nano")

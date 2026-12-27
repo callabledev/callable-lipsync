@@ -43,3 +43,5 @@ footer { background: #fafafa; padding: 32px 0; margin-top: 32px; text-align: cen
 details.compare { max-width: none; margin: 0; font-size: 16px; } details.compare > summary { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 22px; font-weight: 600; color: #363636; padding: 10px 0; } details.compare[open] > summary { margin-bottom: 14px; }
 .controls label.check { gap: 5px; cursor: pointer; } .controls input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #363636; }
 @media (max-width: 760px) { .compare .stage { grid-template-columns: 1fr 1fr; gap: 8px; } .compare .canvas { height: 40vh; min-height: 220px; } .compare figcaption { font-size: 12.5px; } details.compare > summary { font-size: 19px; } }
+.version { font-size: 0.5em; vertical-align: middle; color: #6b6b6b; border: 1px solid #dbdbdb; border-radius: 9999px; padding: 3px 12px; margin-left: 6px; white-space: nowrap; }
+.wide-video { display: block; width: 100%; max-width: 760px; height: auto; aspect-ratio: 2 / 1; margin: 0 auto; border-radius: 8px; background: #f2f3f5; } .versions .date { white-space: nowrap; font-variant-numeric: tabular-nums; }

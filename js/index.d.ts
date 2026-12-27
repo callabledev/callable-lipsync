@@ -6,7 +6,7 @@ export type ModelName = 'tiny' | 'nano';
 export type Load = (name: string) => Promise<ArrayBuffer>;
 export interface Settings { ahead?: 0.64 | 0.48 | 0.32 | 0.16 | 0.08 | 0; seed?: number | null; expressiveness?: number }
 export interface LoadOptions extends Settings { model?: ModelName; base?: string | null; load?: Load | null; session?: object | null }
-export declare function loader(model?: ModelName, base?: string | null): Promise<Load>;
+export declare function loader(model?: ModelName | 'arkit' | 'gnm', base?: string | null): Promise<Load>;
 export declare class LipSync {
   static load(ort: unknown, options?: LoadOptions): Promise<LipSync>;
   readonly nano: boolean; ahead: number; expressiveness: number; seed: number;
@@ -35,4 +35,23 @@ export declare class Arkit {
   readonly index: Record<string, number>;
   /** A frame (118 numbers) to its 51 weights, each 0..1. The returned array is reused by the next call. */
   convert(frame: ArrayLike<number>): Float32Array;
+}
+/** Parameters of GNM Head (github.com/google/GNM, version 4), in the order of its own arguments. */
+export interface GnmFrame {
+  /** 383 expression coefficients. */
+  expression: Float32Array;
+  /** 4 x 3: neck, head, left eye, right eye; axis-angle, in radians. */
+  rotations: Float32Array;
+  /** Metres. */
+  translation: Float32Array;
+}
+/** Frames as parameters of Google's GNM Head. */
+export declare class Gnm {
+  static load(options?: { base?: string | null; load?: Load | null }): Promise<Gnm>;
+  /** The version of GNM Head the coefficients are for. */
+  readonly version: string;
+  /** The joints, in the order of the rotations. */
+  readonly joints: string[];
+  /** A frame (118 numbers) to GNM's parameters. The returned arrays are reused by the next call. */
+  convert(frame: ArrayLike<number>): GnmFrame;
 }

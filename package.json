@@ -1,6 +1,6 @@
 {
   "name": "callable-lipsync",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A tiny speech-to-face model that runs in the browser: streaming lip sync, blinks, gaze and head motion on one CPU thread",
   "type": "module",
   "main": "js/index.js",
@@ -15,7 +15,7 @@
     "./models/*": "./models/*"
   },
   "files": ["js", "models", "LICENSE", "NOTICE"],
-  "keywords": ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "onnx", "webassembly"],
+  "keywords": ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "GNM", "onnx", "webassembly"],
   "author": "Callable <support@callable.com.ai> (https://callable.com.ai)",
   "license": "Apache-2.0",
   "homepage": "https://callable.com.ai",

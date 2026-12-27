@@ -1,0 +1,22 @@
+{
+ "version": "4.0",
+ "head": "GNM Head v4 (github.com/google/GNM)",
+ "expression": 383,
+ "joints": [
+  "neck",
+  "head",
+  "left_eye",
+  "right_eye"
+ ],
+ "arrays": {
+  "matrix": {
+   "offset": 0,
+   "shape": [
+    350,
+    109
+   ],
+   "dtype": "float32"
+  }
+ },
+ "inputs": "expression (100), then the jaw rotation matrix less the identity, row by row (9)"
+}

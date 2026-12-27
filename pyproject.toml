@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "callable-lipsync"
-version = "0.5.0"
+version = "0.6.0"
 authors = [
   {name = "Callable", email = "support@callable.com.ai"},
 ]
@@ -13,7 +13,7 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.9"
-keywords = ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "onnx"]
+keywords = ["lipsync", "lip sync", "talking head", "avatar", "speech", "animation", "FLAME", "GNM", "onnx"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Operating System :: OS Independent",

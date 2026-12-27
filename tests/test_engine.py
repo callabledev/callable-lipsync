@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from callable_lipsync import AHEAD, LAYOUT, Arkit, LipSync, animate
+from callable_lipsync import AHEAD, LAYOUT, Arkit, Gnm, LipSync, animate
 from callable_lipsync.arkit import _data_path
+from callable_lipsync.gnm import _data_path as _gnm_path
 
 ARKIT_JS = next((d / "js" / "arkit.js" for d in Path(__file__).resolve().parents if (d / "js" / "arkit.js").exists()), None)          # the source tree's (CI runs these tests from a copy, against the installed package)
 
@@ -94,3 +95,38 @@ writeFileSync({q(tmp_path / "w.f32")}, Buffer.from(out.buffer));"""
     (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
     got = np.fromfile(tmp_path / "w.f32", np.float32).reshape(-1, 51)
     assert np.abs(got - np.concatenate([Arkit("tiny")(f[:n]), Arkit("nano")(f[n:])])).max() < 1e-5
+
+
+GNM = json.loads((Path(__file__).resolve().parent / "gnm_values.json").read_text())          # real frames, the coefficients they must give, and how GNM's lips and left eyelids move with each coefficient
+
+
+def test_gnm_values():
+    f = np.array(GNM["frames"], np.float32); g = Gnm()(f)
+    assert g.expression.shape == (4, 383) and g.rotations.shape == (4, 4, 3) and g.translation.shape == (4, 3)
+    assert np.abs(g.expression[:, :350] - np.array(GNM["expression"])).max() < 1e-3 and not g.expression[:, 350:].any()          # tongue shapes and pupil: not predicted
+    lips = g.expression @ np.array(GNM["lips"]); lids = g.expression @ np.array(GNM["lids"])          # mm, against GNM's neutral face
+    assert lips[0] < -1 and 4 < lips[1] < 6 and lips[2] > 20          # pressed lips, a small opening, the widest
+    assert lids[3] < -6 and np.abs(lids[:3]).max() < 1.5          # a blink, and open eyes
+    one = Gnm()(f[1])
+    assert one.expression.shape == (383,) and one.rotations.shape == (4, 3) and one.translation.shape == (3,) and np.array_equal(one.expression, g.expression[1])
+
+
+def test_gnm_joints_and_neutral():
+    f = np.zeros((2, 118), np.float32); f[1, 100:103] = 1, 2, 3; f[1, 106:118] = np.arange(4, 16); f[1] *= 0.01; g = Gnm()(f)
+    assert not any(a.any() for a in Gnm()(f[0])) and np.abs(g.expression[1]).max() == 0          # FLAME's neutral face is GNM's
+    assert np.allclose(g.rotations[1].ravel(), np.arange(1, 13) * 0.01) and np.allclose(g.translation[1], [0.13, 0.14, 0.15]) and Gnm().joints == ["neck", "head", "left_eye", "right_eye"]
+    assert len(Gnm()(np.zeros((0, 118))).expression) == 0
+
+
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/gnm.js")
+def test_gnm_python_and_javascript_agree(tmp_path):
+    f = np.concatenate([animate(speech_like(), model=m, seed=2) for m in ("tiny", "nano")]).astype(np.float32); f.tofile(tmp_path / "f.f32")
+    q = lambda p: json.dumps(str(p)); data = _gnm_path()
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Gnm }} from {q((ARKIT_JS.parent / "gnm.js").as_uri())};
+const get = async (n) => readFileSync({q(data)} + '/' + n), gnm = await Gnm.load({{ load: get }});
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), n = F.length / 118, out = new Float32Array(n * 398);
+for (let i = 0; i < n; i++) {{ const g = gnm.convert(F.subarray(i * 118, i * 118 + 118)); out.set(g.expression, i * 398); out.set(g.rotations, i * 398 + 383); out.set(g.translation, i * 398 + 395); }}
+writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(out.buffer));"""
+    (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
+    got = np.fromfile(tmp_path / "g.f32", np.float32).reshape(-1, 398); g = Gnm()(f)
+    assert np.abs(got - np.concatenate([g.expression, g.rotations.reshape(-1, 12), g.translation], 1)).max() < 1e-5

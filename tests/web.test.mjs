@@ -47,6 +47,13 @@ test('an impulse stays where it was: no delay added', () => {
 test('VERSION matches package.json (the node loads the models of this version from the CDN)', () => {
   assert.equal(VERSION, JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version);
 });
+test('the project page and the README show this version first in their history', () => {
+  const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8'), page = read('examples/browser/index.html'), first = (t, re) => re.exec(t)?.[1];
+  assert.equal(first(page, /<title>callable-lipsync ([\d.]+)<\/title>/), VERSION);
+  assert.equal(first(page, /<h1 class="title">callable-lipsync <a [^>]*>([\d.]+)<\/a>/), VERSION);
+  assert.equal(first(page, /releases\/tag\/v([\d.]+)"/), VERSION);
+  assert.equal(first(read('README.md'), /releases\/tag\/v([\d.]+)\)/), VERSION);
+});
 
 test('js/web-inline.js is up to date (node scripts/build_web.mjs)', () => {
   assert.equal(readFileSync(new URL('../js/web-inline.js', import.meta.url), 'utf8'), bundle());

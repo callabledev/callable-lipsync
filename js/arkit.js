@@ -15,7 +15,7 @@ const MOUTH_PTS = ['ULi', 'LLi', 'ULo', 'LLo', 'CL', 'CR', 'CH', 'UL', 'LL', 'UR
 const EYE_PTS = ['ULl', 'LLl', 'ULr', 'LLr', 'BIl', 'BMl', 'BOl', 'BIr', 'BMr', 'BOr'];
 const LIDS = ['ULl', 'LLl', 'ULr', 'LLr'];
 
-function rotation(x, y, z, R) {          // axis-angle -> row-major 3x3
+export function rotation(x, y, z, R) {          // axis-angle -> row-major 3x3
   const t = Math.hypot(x, y, z); if (t < 1e-9) { R[0] = 1; R[1] = -z; R[2] = y; R[3] = z; R[4] = 1; R[5] = -x; R[6] = -y; R[7] = x; R[8] = 1; return R; }
   const kx = x / t, ky = y / t, kz = z / t, c = Math.cos(t), s = Math.sin(t), v = 1 - c;
   R[0] = c + kx * kx * v; R[1] = kx * ky * v - kz * s; R[2] = kx * kz * v + ky * s; R[3] = ky * kx * v + kz * s; R[4] = c + ky * ky * v; R[5] = ky * kz * v - kx * s; R[6] = kz * kx * v - ky * s; R[7] = kz * ky * v + kx * s; R[8] = c + kz * kz * v; return R;
