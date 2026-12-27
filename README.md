@@ -12,7 +12,7 @@ Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), 
 
 Trained on English, might work on other languages.
 
-**New in 0.8.0**: steadier lips. They flutter about half as often between quick closures. See the [version history](#version-history).
+**New in 0.9.0**: better timing in the browser. The face is drawn just ahead of its sound, so the two meet on the screen. See the [version history](#version-history).
 
 <br/>
 
@@ -387,6 +387,7 @@ requestAnimationFrame(draw);
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.9.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.9.0) | 2026-12-27 | **Better timing in the browser**: `LipSyncNode` draws the face 0.03 s ahead of its sound, to make up for the time a screen takes to show it (new option `lead`). The sound plays 0.35 s late by default, from 0.32 s. The models and the Python package's output are the same as in 0.8.0. |
 | [0.8.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.8.0) | 2026-12-27 | **Steadier lips** in both models: about half as much flutter, where the lips shut, open a little and shut again at once. Firm closures stay; on p, b and m the lips meet 90% (`tiny`) and 88% (`nano`) of the time, from 93% and 91%. No added delay. |
 | [0.7.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.7.0) | 2026-12-27 | **Livelier brows** in both models: they rise, drop and stay there about as far as real speakers' do. The lips, blinks and head are as before. |
 | [0.6.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.6.0) | 2026-12-27 | **GNM Head output**: `Gnm` turns the frames of both models into the parameters of Google's GNM Head v4, in Python and JavaScript. The models are the same as in 0.5.0. |
