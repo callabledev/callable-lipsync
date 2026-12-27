@@ -12,7 +12,7 @@ Comes in 2 sizes: `tiny` (17.1M; 36x realtime) and `nano` (2.4M; 95x realtime), 
 
 Trained on English, might work on other languages.
 
-**New in 0.7.0**: livelier brows. They now move about as much as real speakers' do. See the [version history](#version-history).
+**New in 0.8.0**: steadier lips. They flutter about half as often between quick closures. See the [version history](#version-history).
 
 <br/>
 
@@ -154,7 +154,7 @@ The model runs in a worker, off the page's thread, and the node keeps the face i
 Each column is colored by rank among the models: blue is better, red is worse, and **bold** marks the best few.
 
 - On speech from people it has never heard (Multiface), `tiny` has the best overall score and exact timing, and it has the lowest lip error on Callable held-out.
-- Since 0.2.0 both models close the lips on p, b and m as often as real speakers do (93% and 91%; real 92%), up from 75% and 45% in 0.1.0.
+- Both models close the lips on p, b and m nearly as often as real speakers do (90% and 88%; real 92%). In 0.7.0 it was 93% and 91%: the steadier lips of 0.8.0 cost a few closures.
 - Lip reading is where they still trail: the larger SelfTalk, UniTalker and ARTalk read better.
 - On VOCASET's own test the models trained on VOCASET win clearly, as expected.
 
@@ -164,8 +164,8 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 | Model | Size | Audio ahead | Runs on | Head | Multiface score | Lip error, Callable held-out (mm) | Lip error, VOCASET (×10⁻⁵ m²) | Timing on Multiface (ms) | Lips close on p/b/m (real 92%) | SyncNet confidence | Lip-reading error |
 |---|---|---|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | *Real speech* |  |  |  |  | *0.00* | *0.0* | *0.0* | *0* | *92%* | – | – |
-| **callable-lipsync tiny** | 17.1M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.68** | **7.4** | 6.2 | **0** | **93%** | 5.87 | 74% |
-| **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.69** | **7.7** | 6.3 | **0** | 91% | **6.13** | 74% |
+| **callable-lipsync tiny** | 17.1M | 0.16 s lips / 0.64 s head | 1 CPU thread | ✓ | **0.68** | **7.4** | 6.2 | **0** | **90%** | 5.87 | 74% |
+| **callable-lipsync nano** | 2.4M | 0.16 s | 1 CPU thread | ✓ | **0.70** | **7.7** | 6.3 | **0** | 88% | **6.13** | 74% |
 | UniTalker-B | 96M | whole clip | GPU |  | **0.81** | 9.5 | **1.4** | −28 | 81% | 5.76 | **67%** |
 | ARTalk | 490M | 4 s windows | GPU | ✓ | 0.87 | **8.1** | 7.6 | +12 | 89% | 5.44 | **69%** |
 | NVIDIA Audio2Face-3D v3.0 † | 181M | 0.75 s | GPU |  | 1.00 | 13.3 | 12.1 | −24 | **96%** | 2.13 | 80% |
@@ -184,7 +184,7 @@ Each column is colored by rank among the models: blue is better, red is worse, a
 - Every model ran with its public weights and its default settings. Each output is turned into the motion of the same FLAME face and compared with the real speaker.
 - Multiface (612 sentences, 10 people) is the neutral set: none of these models was trained on it. Callable held-out is held-out clips of Callable's proprietary dataset, recorded like our training data, so it favours our models. VOCASET is the field's standard test, and favours the models trained on it (UniTalker, CodeTalker, SelfTalk).
 - † Audio2Face is measured on its own face for the Multiface columns. Models with ARKit output (Audio2Face, LAM-A2E, EmoTalk, SAiD) are otherwise shown through one ARKit rig on FLAME, which may cost them some lip closures.
-- SyncNet and lip reading run on grey renders of the face. Their numbers are relative: the real speaker's render reads far better than any model.
+- SyncNet and lip reading run on grey renders of the face. Their numbers are relative: the real speaker's render reads far better than any model. Ours were last run with 0.5.0 (tiny) and 0.2.0 (nano).
 - Size is the parameter count, audio encoder included. Audio ahead is how much audio after a frame the model uses to make it; "whole clip" models need the whole recording first. tiny's lips use 0.16 s and its head 0.64 s; it also runs with less (0 to 0.64 s, your choice).
 - Speed is not compared: ours run on one CPU thread, the others on a GPU.
 
@@ -387,6 +387,7 @@ requestAnimationFrame(draw);
 
 | Version | Date | What changed |
 |---|---|---|
+| [0.8.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.8.0) | 2026-12-27 | **Steadier lips** in both models: about half as much flutter, where the lips shut, open a little and shut again at once. Firm closures stay; on p, b and m the lips meet 90% (`tiny`) and 88% (`nano`) of the time, from 93% and 91%. No added delay. |
 | [0.7.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.7.0) | 2026-12-27 | **Livelier brows** in both models: they rise, drop and stay there about as far as real speakers' do. The lips, blinks and head are as before. |
 | [0.6.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.6.0) | 2026-12-27 | **GNM Head output**: `Gnm` turns the frames of both models into the parameters of Google's GNM Head v4, in Python and JavaScript. The models are the same as in 0.5.0. |
 | [0.5.0](https://github.com/callabledev/callable-lipsync/releases/tag/v0.5.0) | 2026-12-12 | **Livelier brows in `tiny`**: they move twice as much and follow the voice a little better, with the lips as accurate as before. |

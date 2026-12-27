@@ -41,7 +41,7 @@
 <rect x="804" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
 <text x="848.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
 <rect x="896" y="84" width="88" height="26" rx="4" fill="#234c7e"/>
-<text x="940.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">93%</text>
+<text x="940.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">90%</text>
 <rect x="988" y="84" width="88" height="26" rx="4" fill="#193251"/>
 <text x="1032.0" y="101.5" text-anchor="middle" font-size="13" fill="#e6edf3">5.87</text>
 <rect x="1080" y="84" width="88" height="26" rx="4" fill="#193251"/>
@@ -53,7 +53,7 @@
 <text x="402" y="131.5" text-anchor="start" font-size="12" fill="#9198a1">1 CPU thread</text>
 <text x="506.0" y="131.5" text-anchor="middle" font-size="13" fill="#9198a1">✓</text>
 <rect x="528" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
-<text x="572.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.69</text>
+<text x="572.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0.70</text>
 <rect x="620" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
 <text x="664.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">7.7</text>
 <rect x="712" y="114" width="88" height="26" rx="4" fill="#41262a"/>
@@ -61,7 +61,7 @@
 <rect x="804" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
 <text x="848.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">0</text>
 <rect x="896" y="114" width="88" height="26" rx="4" fill="#193251"/>
-<text x="940.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">91%</text>
+<text x="940.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">88%</text>
 <rect x="988" y="114" width="88" height="26" rx="4" fill="#234c7e"/>
 <text x="1032.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3" font-weight="700">6.13</text>
 <text x="1124.0" y="131.5" text-anchor="middle" font-size="13" fill="#e6edf3">74%</text>
