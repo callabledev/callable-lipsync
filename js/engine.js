@@ -23,7 +23,7 @@ export class Engine {
     e.zero = new Float32Array(e.meta.width); e.reset({}); return e;
   }
   reset({ known = 12, wait = 4, guide = 2, temp = 1, blinkTemp = 1, smooth = 0.75, seed = 1, hop = null, record = false, floor = 1e-4, quiet = true, brows = 1 } = {}) {
-    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet, brows }); this.browSlow = null; this.browUsual = null; this.en = []; this.en0 = 0; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
+    const m = this.meta; if (this.nano) { wait = m.future; known = 0; hop = 1; } Object.assign(this, { known, wait, guide, temp, blinkTemp, smooth, record, floor, quiet, brows }); this.browSlow = null; this.browUsual = null; this.browN = 0; this.en = []; this.en0 = 0; this.enAcc = 0; this.enN = 0; this.lastLoud = -1e9; this.gate = 0; this.hiss = rng(0x5bd1e995);          // the noise floor is the same on every run: the lips do not depend on the seed
     this.hop = hop || (wait === m.future && known >= m.stride ? m.stride : 1); this.rand = rng(seed); this.blinkRand = rng(seed ^ 0x9e3779b9);          // blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
     this.audio = new Float32Array(1 << 16); this.a0 = 0; this.an = 0;          // samples [a0, an) are held
     this.col = { e: [] }; this.n = { e: 0 }; for (const l of this.layers) { this.col[l.name] = []; this.n[l.name] = 0; }          // each block's outputs per frame, final up to n
@@ -121,7 +121,8 @@ export class Engine {
     let now = 0; for (let k = 0; k < 100; k++) now += expr[k] * b.read[k];          // the brows' height, mm
     if (!Number.isFinite(now)) return expr;          // broken audio: one bad frame must not stay in the running averages
     if (this.browSlow === null) { if (gate > 0.1) return expr; this.browSlow = this.browUsual = now; }          // the usual height is a talking face's: wait for the first sound
-    now += gate * (this.browUsual - now); this.browSlow += BROW_SLOW * (now - this.browSlow); this.browUsual += BROW_USUAL * (now - this.browUsual);
+    now += gate * (this.browUsual - now); const first = 1 / ++this.browN;          // plain averages until there is enough to follow: the first frame alone may be a brow beat
+    this.browSlow += Math.max(first, BROW_SLOW) * (now - this.browSlow); this.browUsual += Math.max(first, BROW_USUAL) * (now - this.browUsual);
     const more = BROW_MOST * Math.tanh(g * (this.browSlow - this.browUsual) / BROW_MOST); for (let k = 0; k < 100; k++) expr[k] += more * b.move[k];
     return expr;
   }

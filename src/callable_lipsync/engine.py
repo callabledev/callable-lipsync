@@ -82,7 +82,7 @@ class Engine:
         if self.nano:
             wait, known, hop = m["future"], 0, 1
         self.known, self.wait, self.guide, self.temp, self.blink_temp, self.smooth, self.floor, self.quiet = known, wait, guide, temp, blink_temp, smooth, floor, quiet
-        self.brows, self.brow_slow, self.brow_usual = brows, None, None
+        self.brows, self.brow_slow, self.brow_usual, self.brow_n = brows, None, None, 0
         self.en, self.en0, self.en_rest, self.last_loud, self.gate = [], 0, np.zeros(0), -1e9, 0.0          # en[k - en0]: is there sound in frame k
         self.hiss, self.rand, self.blink_rand = _Rng(0x5BD1E995), _Rng(seed), _Rng((int(seed) ^ 0x9E3779B9) & _M)          # the noise floor is the same on every run; blinks draw from their own sequence, so the motion does not depend on how the audio was cut into chunks
         self.hop = hop or (m["stride"] if wait == m["future"] and known >= m["stride"] else 1)
@@ -187,7 +187,8 @@ class Engine:
                 return expr
             self.brow_slow = self.brow_usual = now
         now += gate * (self.brow_usual - now)
-        self.brow_slow += BROW_SLOW * (now - self.brow_slow); self.brow_usual += BROW_USUAL * (now - self.brow_usual)
+        self.brow_n += 1; first = 1 / self.brow_n          # plain averages until there is enough to follow: the first frame alone may be a brow beat
+        self.brow_slow += max(first, BROW_SLOW) * (now - self.brow_slow); self.brow_usual += max(first, BROW_USUAL) * (now - self.brow_usual)
         more = BROW_MOST * np.tanh(g * (self.brow_slow - self.brow_usual) / BROW_MOST)
         return (expr + more * self.brow_move).astype(np.float32)
 

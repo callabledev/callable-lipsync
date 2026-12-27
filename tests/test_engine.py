@@ -156,3 +156,26 @@ def test_brows_left_alone_in_silence(model):
     m = LipSync(model, seed=1); e = m.engine; on = np.concatenate([m(x), m.flush()]); gain, e.brow_gain = e.brow_gain, 0.0; m.reset(seed=1); off = np.concatenate([m(x), m.flush()])
     more = np.abs((on - off)[:, :100] @ e.brow_read)
     assert not more[:95].any() and more[100:200].max() > 0.05 and more[-15:].max() < 0.02          # nothing before the first sound, and nothing left a few seconds after the last
+
+
+def test_brows_setting_limit_and_start():
+    x = speech_like(4.0); m = LipSync("nano", seed=1); e = m.engine; gain = e.brow_gain
+    m.reset(seed=1); e.brows = 0; none = np.concatenate([m(x), m.flush()]); e.brow_gain = 0.0; m.reset(seed=1); assert np.array_equal(np.concatenate([m(x), m.flush()]), none)          # brows=0 is the model's own motion
+    up = lambda mm: (mm * e.brow_move).astype(np.float32); added = lambda f: float((e._raise(f, 0.0) - f) @ e.brow_read)
+    e.brow_gain = gain; m.reset(seed=1); [e._raise(up(0), 0.0) for _ in range(100)]; far = [added(up(50)) for _ in range(50)]; assert 2.9 < max(far) < 3.01          # never more than 3 mm
+    m.reset(seed=1); start = [added(up(2 if i < 5 else 0)) for i in range(100)]; assert abs(np.mean(start)) < 0.5          # a brow beat in the first frames does not become the usual height
+
+
+@pytest.mark.skipif(shutil.which("node") is None or ARKIT_JS is None, reason="needs node and js/engine.js")
+@pytest.mark.parametrize("model", ["tiny", "nano"])
+def test_brows_python_and_javascript_agree(tmp_path, model):
+    m = LipSync(model, seed=1); e = m.engine; e.brows = 0; x = np.concatenate([speech_like(4.0), np.zeros(32000, np.float32), speech_like(4.0, seed=1)]); f = np.concatenate([m(x), m.flush()])[:, :100]; f[60] = np.nan
+    gate = np.zeros(len(f)); gate[100:150] = 1 - 0.8 ** np.arange(1, 51); gate[150:160] = 0.45 ** np.arange(1, 11)
+    m.reset(seed=1); want = np.stack([e._raise(a, g) for a, g in zip(f, gate)]); f.astype("<f4").tofile(tmp_path / "f.f32")
+    brows = {"gain": e.brow_gain, "read": e.brow_read.tolist(), "move": e.brow_move.tolist()}; q = lambda p: json.dumps(str(p))
+    script = f"""import {{ readFileSync, writeFileSync }} from 'node:fs'; import {{ Engine }} from {q((ARKIT_JS.parent / "engine.js").as_uri())};
+const F = new Float32Array(readFileSync({q(tmp_path / "f.f32")}).buffer.slice(0)), gate = {json.dumps(gate.tolist())}, e = Object.create(Engine.prototype);
+Object.assign(e, {{ meta: {{ brows: {json.dumps(brows)} }}, brows: 1, browSlow: null, browUsual: null, browN: 0 }}); gate.forEach((g, i) => e.raise(F.subarray(i * 100, i * 100 + 100), g));
+writeFileSync({q(tmp_path / "g.f32")}, Buffer.from(F.buffer));"""
+    (tmp_path / "check.mjs").write_text(script); subprocess.run(["node", str(tmp_path / "check.mjs")], check=True)
+    got = np.fromfile(tmp_path / "g.f32", "<f4").reshape(-1, 100); assert np.nanmax(np.abs(want - f)) > 0.01 and np.array_equal(np.isnan(got), np.isnan(want)) and np.nanmax(np.abs(got - want)) < 1e-5
