@@ -16,7 +16,7 @@ from .arkit import Arkit
 from .engine import FRAME, Engine
 from .gnm import Gnm
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __all__ = ["LipSync", "animate", "Arkit", "Gnm", "Engine", "LAYOUT", "MODELS", "AHEAD", "SAMPLE_RATE", "FPS"]
 
 SAMPLE_RATE, FPS = 16000, 25
