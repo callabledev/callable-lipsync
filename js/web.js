@@ -35,7 +35,8 @@ export class LipSyncNode {
   //   model 'tiny' | 'nano'; ahead (seconds of audio the model hears before a frame is due: 0.64, 0.48, 0.32, 0.16 (default), 0.08, 0;
   //   more: better head motion, longer delay; nano always uses 0.16); seed; expressiveness (1 to 3); playback (default true: frames
   //   follow `output` as heard); arkit (default true: also the 51 ARKit weights); margin (s added to the delay for the computation,
-  //   0 to 1, default 0.08); base (URL of the models folder, with tiny/, nano/, arkit/); ort (URL of onnxruntime-web's
+  //   0 to 1, default 0.08); lead (s the face is drawn before its sound is heard, for the time a screen takes to show it, 0 to 0.5,
+  //   default 0.03; added to the delay; not used without playback); base (URL of the models folder, with tiny/, nano/, arkit/); ort (URL of onnxruntime-web's
   //   ort.wasm.min.mjs; default: the jsDelivr CDN); wasmPaths; worker, worklet (URLs of web-worker.js and web-capture.js, to use
   //   files instead of the built-in code, e.g. under a Content-Security-Policy without blob: (then same-origin); a bundled
   //   web-worker.js also finds the bundler's onnxruntime-web); onprogress({model, bytes, total}); start (default true)
@@ -68,8 +69,9 @@ export class LipSyncNode {
     this.ctx = ctx; this.model = o.model || 'tiny'; this.ahead = o.ahead ?? 0.16; this.seed = o.seed ?? null; this.expressiveness = o.expressiveness ?? 2; this.playback = o.playback ?? true;
     this.margin = o.margin ?? 0.08; checkAhead(this.ahead); checkModel(this.model); checkExpressiveness(this.expressiveness); checkSeed(this.seed);
     if (typeof this.margin !== 'number' || !(this.margin >= 0 && this.margin <= 1)) throw new Error('callable-lipsync: margin must be 0 to 1 s');
+    this.lead = o.lead ?? 0.03; if (typeof this.lead !== 'number' || !(this.lead >= 0 && this.lead <= 0.5)) throw new Error('callable-lipsync: lead must be 0 to 0.5 s');
     this.onprogress = o.onprogress || null; this.onerror = o.onerror || null; this.onwarning = o.onwarning || null; this.names = null; this.models = {}; this.disposed = false; this.sets = 0; this.gen = 0; this.creating = true;
-    this.input = ctx.createGain(); this.output = ctx.createDelay(MOST + this.margin + 0.01); this.input.connect(this.output); this.output.delayTime.value = this.delay;
+    this.input = ctx.createGain(); this.output = ctx.createDelay(MOST + this.margin + this.lead + 0.01); this.input.connect(this.output); this.output.delayTime.value = this.delay;
     this.stream = 0; this.running = false; this.store = new Map(); this.t0 = null; this.stats = { ms: 0, frames: 0, late: 0, restarts: 0 };
     this.out = [{ cur: new Float32Array(118), last: new Float32Array(118), has: false }, { cur: new Float32Array(51), last: new Float32Array(51), has: false }]; this.seen = -1; this.waiting = new Map();
     try { if (workerUrl) [this.worker, this.url] = workerFrom(workerUrl); else { this.url = blob(WORKER); this.worker = new Worker(this.url, { type: 'module' }); } }
@@ -118,10 +120,10 @@ export class LipSyncNode {
     if (!this.waiting.has(model)) { let p; const pr = new Promise((resolve, reject) => { p = { resolve, reject }; }); pr.catch(() => {}); this.waiting.set(model, Object.assign(p, { pr })); this.worker.postMessage({ type: 'load', model }); }          // a preload nobody awaits does not end as an unhandled rejection
     return this.waiting.get(model).pr;
   }
-  // The delay in seconds between the audio at `input` and the frame it gives: `output` plays the audio this late.
-  get delay() { return ((this.model === 'nano' ? AHEAD[0.16] : AHEAD[this.ahead]).ready + 1) / FPS + this.margin; }
+  // The delay in seconds between the audio at `input` and the same audio at `output`. Its frame is drawn `lead` before that (without playback: when it is due).
+  get delay() { return ((this.model === 'nano' ? AHEAD[0.16] : AHEAD[this.ahead]).ready + 1) / FPS + this.margin + (this.playback ? this.lead : 0); }
   // Start a new stream (the head's motion and the blinks are drawn anew, unless a fixed seed repeats them): any of the options of create() for model, ahead, seed,
-  // expressiveness, playback. A new `ahead` changes the delay of `output` at once, so audio passing through skips or repeats a little.
+  // expressiveness, playback. A new `ahead` or `playback` changes the delay of `output` at once, so audio passing through skips or repeats a little.
   // Resolves to true once the stream runs, or false if a later start() or stop() replaced this one before it could.
   // The model loads first: if that fails, start() rejects and the stream that was running goes on.
   async start(o = {}) {
@@ -149,6 +151,8 @@ export class LipSyncNode {
     if (ts && ts.performanceTime > 0 && c.state === 'running') return ts.contextTime + (performance.now() - ts.performanceTime) / 1000;          // what the speakers play now, where the browser says
     return c.currentTime - (c.baseLatency || 0) - (c.outputLatency || 0);
   }
+  // The time whose face to draw now: `lead` ahead of what is heard, as a screen shows a drawing one or two refreshes later.
+  shown() { return this.now() + (this.playback ? this.lead : 0); }
   at(time, k, live) {          // the frame (k 0) or the weights (k 1) for `time`, between the two frames around it; live: the last one shown while none is ready
     const o = this.out[k], held = o.has ? o.last : null, blend = (a, b, w, out) => { if (b) for (let c = 0; c < a.length; c++) out[c] = a[c] + w * (b[c] - a[c]); else out.set(a); return out; };
     if (this.t0 == null) return live ? held : null;
@@ -161,10 +165,10 @@ export class LipSyncNode {
     if (!a[k]) return held;          // no weights for this frame (arkit: false, or the converter is not there yet)
     blend(a[k], b && b[k], u - i, o.cur); o.last.set(o.cur); o.has = true; return o.cur;
   }
-  // The FLAME frame (118 numbers, see LAYOUT) for what is heard at `time` (default: now). Reused by the next call.
-  frame(time) { return time == null ? this.at(this.now(), 0, true) : this.at(time, 0, false); }
+  // The FLAME frame (118 numbers, see LAYOUT) for what is heard at `time` (default: the one to draw now, see `lead`). Reused by the next call.
+  frame(time) { return time == null ? this.at(this.shown(), 0, true) : this.at(time, 0, false); }
   // Its 51 ARKit weights, in the order of `names` (with arkit: true). Reused by the next call.
-  weights(time) { return time == null ? this.at(this.now(), 1, true) : this.at(time, 1, false); }
+  weights(time) { return time == null ? this.at(this.shown(), 1, true) : this.at(time, 1, false); }
   // Stop for good: the worker ends, pending load()/start() calls reject.
   dispose() {
     if (this.disposed) return; clearTimeout(this.helloTimer); this.stop(); this.disposed = true; this.fail(new Error('callable-lipsync: disposed'));

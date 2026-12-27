@@ -72,7 +72,7 @@ export function Compare(o) {
     const head = $('c-head').checked, now = playing ? sides[0].lip.now() : 0;
     if (playing && now > end + 0.3) stop('Finished. Press play to run it again: tiny\'s head, eyes and blinks are drawn anew every time, nano\'s motion is the same on every run.');
     for (const s of sides) {
-      if (playing) { const x = s.lip.frame(now - D + s.lip.delay); if (x) s.cur.set(x); }          // the frame for the audio heard now: it entered both models D s ago
+      if (playing) { const x = s.lip.frame(now + s.lip.lead - D + s.lip.delay); if (x) s.cur.set(x); }          // the frame for the audio heard `lead` from now: it enters the speakers D s after both models
       const f = s.fx; f.set(s.cur); if (!head) for (const k of MOVE) f[k] = s.rest[k];
       s.flame.blend(f); s.view.draw(f);
     }

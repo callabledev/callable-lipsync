@@ -195,9 +195,9 @@
 
 const lip = await LipSyncNode.create(audioCtx, { model: 'tiny' });
 speech.connect(lip.input);                   // any AudioNode
-lip.output.connect(audioCtx.destination);    // the same audio, lip.delay (0.32 s) later
+lip.output.connect(audioCtx.destination);    // the same audio, lip.delay (0.35 s) later
 function draw() {
-  const weights = lip.weights();             // 51 ARKit weights for what is heard now (lip.names)
+  const weights = lip.weights();             // 51 ARKit weights to draw now (lip.names)
   const frame = lip.frame();                 // or the FLAME frame (118 numbers)
   requestAnimationFrame(draw);
 }
@@ -239,7 +239,7 @@ for chunk in audio_stream:             # float32, 16 kHz mono, any chunk size
         <li>No tongue and no teeth in the output. The teeth and tongue in the 2D face are drawn by the page.</li>
         <li>Below about 0.3 s of audio ahead, head motion stops following the words.</li>
         <li>The 2D face is an approximation of the 3D one, not a copy.</li>
-        <li>In a page the audio plays a little late (0.32&nbsp;s by default), the audio the model needs ahead of each frame plus time to compute. With a microphone the face follows your voice about 0.16&nbsp;s behind it with tiny, 0.32&nbsp;s with nano.</li>
+        <li>In a page the audio plays a little late (0.35&nbsp;s by default): the audio the model needs ahead of each frame, time to compute, and 0.03&nbsp;s for the screen to show the face. With a microphone the face follows your voice about 0.16&nbsp;s behind it with tiny, 0.32&nbsp;s with nano.</li>
       </ul>
     </div>
   </div>
